@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from 'next'
+import Navbar from '@/components/marketing/Navbar'
 import PricingRuntime from '@/components/marketing/pricing/PricingRuntime'
 import { pricingMarkup } from '@/components/marketing/pricing/pricing-markup'
 import '@/components/marketing/marketing-font.css'
@@ -16,7 +17,11 @@ export const viewport: Viewport = { themeColor: '#eef4fd' }
 // Server-rendered approved HTML; the imported runtime owns its interactive subtree.
 export default function PlansPage() {
   return <>
-    <div id="wiit-pricing-page" dangerouslySetInnerHTML={{ __html: pricingMarkup }} />
+    <div id="wiit-pricing-page">
+      <a className="skip-link" href="#main">Skip to pricing</a>
+      <Navbar active="Pricing" />
+      <div data-pricing-content dangerouslySetInnerHTML={{ __html: pricingMarkup }} />
+    </div>
     <PricingRuntime />
   </>
 }

@@ -4,7 +4,8 @@ const assert=require('node:assert/strict');
 (async()=>{
   const browser=await chromium.launch({channel:'chrome'});
   try{
-    const page=await browser.newPage({viewport:{width:1440,height:900}}),errors=[];
+    const context=await browser.newContext({viewport:{width:1440,height:900}});
+    const page=await context.newPage(),errors=[];
     page.on('pageerror',e=>errors.push(e.message));
     await page.goto(process.env.WIIT_APP_URL||'http://127.0.0.1:3000');
     await page.waitForFunction(()=>typeof window.wiitNativePhone==='object');
@@ -60,7 +61,57 @@ const assert=require('node:assert/strict');
     await page.evaluate(()=>{document.activeElement.blur();scrollTo({top:1100,behavior:'instant'});});
     await page.waitForFunction(()=>document.querySelector('header.nav').dataset.compact==='true');
     assert.equal(await header.evaluate(e=>getComputedStyle(e).transitionDuration),'0s');
+    // Pricing uses the current Home header design with a React-owned menu.
+    const pricing=await page.context().newPage();
+    pricing.on('pageerror',e=>errors.push(e.message));
+    const appURL=process.env.WIIT_APP_URL||'http://127.0.0.1:3000';
+    await pricing.goto(appURL+'/plans');
+    await pricing.waitForSelector('#wiit-pricing-page[data-enhanced=true]');
+    await pricing.emulateMedia({reducedMotion:'reduce'});
+    await page.evaluate(()=>{if(document.documentElement.dataset.theme!=='light')document.querySelector('#hero-theme-toggle').click();document.activeElement.blur();});
+    const headerSnapshot=p=>p.evaluate(()=>Object.fromEntries(['header.nav','.logo','.nav-links','.nav-links a','.nav-action'].map(selector=>{
+      const e=document.querySelector(selector),r=e.getBoundingClientRect(),s=getComputedStyle(e);
+      return [selector,{box:[r.x,r.y,r.width,r.height],font:[s.fontSize,s.fontWeight,s.lineHeight,s.letterSpacing],background:s.backgroundColor,color:s.color,radius:s.borderRadius,padding:s.padding}];
+    })));
+    for(const [width,height] of [[1440,900],[1024,900],[820,1180],[768,1024]]){
+      await Promise.all([page.setViewportSize({width,height}),pricing.setViewportSize({width,height})]);
+      for(const p of [page,pricing]){await p.bringToFront();await p.mouse.move(0,0);await p.evaluate(()=>{document.activeElement.blur();scrollTo({top:0,behavior:'instant'});});await p.waitForTimeout(80);}
+      const actual=await headerSnapshot(pricing),expected=await headerSnapshot(page);
+      for(const selector of Object.keys(expected)){
+        assert.ok(actual[selector].box.every((v,i)=>Math.abs(v-expected[selector].box[i])<.65),width+'px shared '+selector+' geometry');
+        for(const key of ['font','background','color','radius','padding'])assert.deepEqual(actual[selector][key],expected[selector][key],width+'px shared '+selector+' '+key);
+      }
+      assert.equal(await pricing.locator('#site-navigation a[href="/contact"]').isVisible(),true);
+    }
+    assert.equal(await pricing.locator('header.nav').count(),1);
+    assert.equal(await pricing.locator('#site-navigation a[href="/plans"]').getAttribute('aria-current'),'page');
+    await pricing.setViewportSize({width:1440,height:900});
+    await pricing.emulateMedia({reducedMotion:'no-preference'});
+    await pricing.mouse.move(0,500);
+    await pricing.evaluate(()=>scrollTo({top:1100,behavior:'instant'}));
+    await pricing.waitForFunction(()=>document.querySelector('header.nav').dataset.compact==='true');
+    await pricing.waitForTimeout(500);
+    assert.ok((await pricing.locator('header.nav').boundingBox()).width<=701);
+    await pricing.locator('header.nav').hover();
+    await pricing.waitForFunction(()=>document.querySelector('header.nav').dataset.compact==='false');
+    await pricing.waitForTimeout(90);
+    const expanding=await pricing.locator('header.nav').boundingBox();
+    assert.ok(expanding.width>700&&expanding.width<1020,'Pricing expands smoothly on hover');
+    await pricing.waitForTimeout(500);
+    assert.ok((await pricing.locator('header.nav').boundingBox()).width>=1019);
+    for(const width of [390,320]){
+      await pricing.setViewportSize({width,height:844});
+      await pricing.locator('#nav-menu-toggle').click();
+      await pricing.waitForTimeout(350);
+      assert.equal(await pricing.locator('#site-navigation').evaluate(e=>e.inert),false);
+      assert.equal(await pricing.locator('#site-navigation a[href="/contact"]').isVisible(),true);
+      await pricing.keyboard.press('Escape');
+      assert.equal(await pricing.locator('#nav-menu-toggle').getAttribute('aria-expanded'),'false');
+      await pricing.waitForTimeout(350);
+      assert.equal(await pricing.locator('#site-navigation').evaluate(e=>e.inert),true);
+    }
+    await pricing.close();
     assert.deepEqual(errors,[]);
-    console.log('PASS smooth desktop hover expansion/closing, staged link reveal, both themes, mobile menu and reduced motion.');
+    console.log('PASS Home/Pricing header consistency, smooth desktop expansion/closing, staged links, both themes, mobile menus and reduced motion.');
   }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1});

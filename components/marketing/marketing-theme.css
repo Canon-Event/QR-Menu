@@ -1,0 +1,119 @@
+/* The Home night palette, extended to Contact and Pricing without changing their layouts. */
+html[data-theme=dark]:has(:is(#wiit-contact-page,#wiit-pricing-page)){color-scheme:dark}
+html[data-theme=dark] :is(#wiit-contact-page,#wiit-pricing-page){
+  --ink:#e7effb;--muted:#b3c8e2;--line:#30425b;--blue:#a8c5ef;
+  --paper:#0c1523;--night-line:#30425b;--night-text:#e7effb;
+  background:#0c1523;color:#e7effb;
+}
+html[data-theme=dark] :is(#wiit-contact-page,#wiit-pricing-page) ::selection{background:#35577f;color:#fff}
+html[data-theme=dark] :is(#wiit-contact-page,#wiit-pricing-page) .eyebrow{color:#adc5e5}
+html[data-theme=dark] :is(#wiit-contact-page,#wiit-pricing-page) .button{background:#c1d8f8;border-color:#c1d8f8;color:#15304f}
+html[data-theme=dark] :is(#wiit-contact-page,#wiit-pricing-page) .button:hover{background:#deecff;border-color:#deecff}
+html[data-theme=dark] :is(#wiit-contact-page,#wiit-pricing-page) .button.secondary{background:#1b304b;border-color:#496588;color:#d4e5fc}
+html[data-theme=dark] :is(#wiit-contact-page,#wiit-pricing-page) .button.secondary:hover{background:#294362;border-color:#7898c1}
+html[data-theme=dark] :is(#wiit-contact-page,#wiit-pricing-page) .text-link{color:#b9d4f8}
+html[data-theme=dark] :is(#wiit-contact-page,#wiit-pricing-page) .faq-heading>p,
+html[data-theme=dark] :is(#wiit-contact-page,#wiit-pricing-page) .faq-list details>p{color:#b3c8e2}
+html[data-theme=dark] :is(#wiit-contact-page,#wiit-pricing-page) .faq-list summary{color:#e0ecfc}
+html[data-theme=dark] :is(#wiit-contact-page,#wiit-pricing-page) .faq-list summary svg{color:#acc7ea}
+html[data-theme=dark] :is(#wiit-contact-page,#wiit-pricing-page) .faq-list details a{color:#bdd8ff}
+
+html[data-theme=dark] #wiit-contact-page .contact-hero:before{background:radial-gradient(ellipse 65% 54% at 23% 8%,#203b60 0%,#12233b 42%,transparent 80%),radial-gradient(ellipse 42% 42% at 0% 72%,#17353c 0%,transparent 80%),#0c1523}
+html[data-theme=dark] #wiit-contact-page .contact-intro h1{color:#edf4ff}
+html[data-theme=dark] #wiit-contact-page .contact-intro h1>span{color:#adcaf1}
+html[data-theme=dark] #wiit-contact-page .contact-intro>.eyebrow{color:#adc5e5}
+html[data-theme=dark] #wiit-contact-page .contact-lead,
+html[data-theme=dark] #wiit-contact-page .contact-detail p,
+html[data-theme=dark] #wiit-contact-page .contact-detail .detail-value,
+html[data-theme=dark] #wiit-contact-page .intro-note p{color:#b3c8e2}
+html[data-theme=dark] #wiit-contact-page .contact-detail h2{color:#e0ecfc}
+html[data-theme=dark] #wiit-contact-page .detail-link{color:#bdd8ff}
+html[data-theme=dark] #wiit-contact-page .detail-icon,
+html[data-theme=dark] #wiit-contact-page .form-mark,
+html[data-theme=dark] #wiit-contact-page .shortcut-icon{background:#1b304b;border-color:#3b5374;color:#b6d0f2}
+html[data-theme=dark] #wiit-contact-page .intro-note{border-color:#30425b}
+html[data-theme=dark] #wiit-contact-page .intro-note svg{color:#acc7ea}
+html[data-theme=dark] #wiit-contact-page .contact-form-card{background:#142236;border-color:#344b68;box-shadow:0 20px 55px -35px #0009}
+html[data-theme=dark] #wiit-contact-page .form-heading .eyebrow{color:#adc5e5}
+html[data-theme=dark] #wiit-contact-page .form-intro,
+html[data-theme=dark] #wiit-contact-page .form-note,
+html[data-theme=dark] #wiit-contact-page .field label>span,
+html[data-theme=dark] #wiit-contact-page #message-count{color:#b3c8e2}
+html[data-theme=dark] #wiit-contact-page .field label{color:#d8e6f9}
+html[data-theme=dark] #wiit-contact-page .field input,
+html[data-theme=dark] #wiit-contact-page .field textarea,
+html[data-theme=dark] #wiit-contact-page .field select{background:#0e1c2e;border-color:#405874;color:#e7effb}
+html[data-theme=dark] #wiit-contact-page .field input::placeholder,
+html[data-theme=dark] #wiit-contact-page .field textarea::placeholder{color:#9bb1cd}
+html[data-theme=dark] #wiit-contact-page .field input:focus,
+html[data-theme=dark] #wiit-contact-page .field textarea:focus,
+html[data-theme=dark] #wiit-contact-page .field select:focus{background:#13243a;border-color:#92b8ec;box-shadow:0 0 0 3px #29496e}
+html[data-theme=dark] #wiit-contact-page .field [aria-invalid=true]{border-color:#e997a7}
+html[data-theme=dark] #wiit-contact-page .select-wrap>svg{color:#b6d0f2}
+html[data-theme=dark] #wiit-contact-page .form-status,
+html[data-theme=dark] #wiit-contact-page .email-alternative{color:#bdd8ff}
+html[data-theme=dark] #wiit-contact-page .field-error,
+html[data-theme=dark] #wiit-contact-page .form-status[data-state=error]{color:#ffbecb}
+html[data-theme=dark] #wiit-contact-page .form-status[data-state=success]{color:#9ce4bf}
+html[data-theme=dark] #wiit-contact-page .form-status[data-state=warning]{color:#f5d095}
+html[data-theme=dark] #wiit-contact-page .contact-shortcuts{background:#101e31;border-color:#30425b}
+html[data-theme=dark] #wiit-contact-page .shortcuts-grid>a:first-child{border-color:#30425b}
+html[data-theme=dark] #wiit-contact-page .shortcuts-grid strong{color:#e0ecfc}
+html[data-theme=dark] #wiit-contact-page .shortcuts-grid a>span>span{color:#b3c8e2}
+html[data-theme=dark] #wiit-contact-page .shortcut-chevron{color:#acc7ea}
+
+html[data-theme=dark] #wiit-pricing-page .pricing-hero:before{background:radial-gradient(ellipse 66% 42% at 50% 12%,#213b60 0%,#111f33 55%,#0c1523 100%)}
+html[data-theme=dark] #wiit-pricing-page .pricing-intro h1{color:#edf4ff}
+html[data-theme=dark] #wiit-pricing-page .pricing-intro h1 span{color:#adcaf1}
+html[data-theme=dark] #wiit-pricing-page .hero-lead{color:#b3c8e2}
+html[data-theme=dark] #wiit-pricing-page .plan-card{background:#142236;border-color:#344b68;box-shadow:0 10px 25px -20px #0008}
+html[data-theme=dark] #wiit-pricing-page .plan-premium{background:#1b304b;border-color:#5f7fa8;box-shadow:0 16px 35px -20px #0009}
+html[data-theme=dark] #wiit-pricing-page .plan-label{color:#bed2ee}
+html[data-theme=dark] #wiit-pricing-page .plan-number{background:#213954;border-color:#405a7b;color:#bed5f4}
+html[data-theme=dark] #wiit-pricing-page .plan-description,
+html[data-theme=dark] #wiit-pricing-page .price-unit,
+html[data-theme=dark] #wiit-pricing-page .price-detail,
+html[data-theme=dark] #wiit-pricing-page .price-followup,
+html[data-theme=dark] #wiit-pricing-page .plan-bottom,
+html[data-theme=dark] #wiit-pricing-page .premium-note,
+html[data-theme=dark] #wiit-pricing-page .plan-features small{color:#b3c8e2}
+html[data-theme=dark] #wiit-pricing-page .feature-label{color:#d6e5f9;border-color:#405570}
+html[data-theme=dark] #wiit-pricing-page .plan-features li{color:#c5d6ed}
+html[data-theme=dark] #wiit-pricing-page .plan-features svg,
+html[data-theme=dark] #wiit-pricing-page .premium-note svg{color:#a8c8f4}
+html[data-theme=dark] #wiit-pricing-page .tip-link{color:#bdd8ff}
+html[data-theme=dark] #wiit-pricing-page .chef-message{background:#213954;color:#e7effb;border-color:#526d90}
+html[data-theme=dark] #wiit-pricing-page .chef-message:before{background:#213954;border-color:#526d90}
+html[data-theme=dark] #wiit-pricing-page .pricing-under>p,
+html[data-theme=dark] #wiit-pricing-page .section-heading>p,
+html[data-theme=dark] #wiit-pricing-page .table-note{color:#b3c8e2}
+html[data-theme=dark] #wiit-pricing-page .comparison-section{border-color:#30425b}
+html[data-theme=dark] #wiit-pricing-page .table-wrap{scrollbar-color:#526d90 #142236}
+html[data-theme=dark] #wiit-pricing-page .comparison-table{color:#c5d6ed}
+html[data-theme=dark] #wiit-pricing-page .comparison-table th,
+html[data-theme=dark] #wiit-pricing-page .comparison-table td{border-color:#30425b}
+html[data-theme=dark] #wiit-pricing-page .comparison-table thead th{background:#142236;color:#e0ecfc}
+html[data-theme=dark] #wiit-pricing-page .comparison-table thead th:first-child,
+html[data-theme=dark] #wiit-pricing-page .comparison-table thead span{color:#b3c8e2}
+html[data-theme=dark] #wiit-pricing-page .comparison-table tbody th{color:#c5d6ed}
+html[data-theme=dark] #wiit-pricing-page .comparison-table td:last-child,
+html[data-theme=dark] #wiit-pricing-page .comparison-table thead th:last-child{background:#1b304b;color:#c1d9fb}
+html[data-theme=dark] #wiit-pricing-page .comparison-table [data-included] svg{color:#a8c8f4}
+html[data-theme=dark] #wiit-pricing-page .not-included{color:#9bb1cd}
+html[data-theme=dark] #wiit-pricing-page .plan-help{background:#14253b}
+html[data-theme=dark] #wiit-pricing-page .help-copy>p,
+html[data-theme=dark] #wiit-pricing-page .help-note{color:#b3c8e2}
+html[data-theme=dark] #wiit-pricing-page .reassurance{background:#101e31;border-color:#30425b}
+html[data-theme=dark] #wiit-pricing-page .reassurance-grid>div{border-color:#30425b}
+html[data-theme=dark] #wiit-pricing-page .reassurance svg{color:#a8c8f4}
+html[data-theme=dark] #wiit-pricing-page .reassurance strong{color:#e0ecfc}
+html[data-theme=dark] #wiit-pricing-page .reassurance span{color:#b3c8e2}
+html[data-theme=dark] #wiit-pricing-page .plan-dialog{background:#142236;border-color:#405874;box-shadow:0 30px 100px #0009}
+html[data-theme=dark] #wiit-pricing-page .plan-dialog::backdrop{background:#050c16b8}
+html[data-theme=dark] #wiit-pricing-page .dialog-close{background:#213954;border-color:#405874}
+html[data-theme=dark] #wiit-pricing-page .dialog-price{color:#bdd8ff}
+html[data-theme=dark] #wiit-pricing-page .plan-dialog>p:not(.dialog-price),
+html[data-theme=dark] #wiit-pricing-page .dialog-demo p,
+html[data-theme=dark] #wiit-pricing-page .dialog-back{color:#b3c8e2}
+html[data-theme=dark] #wiit-pricing-page .dialog-demo{background:#0e1c2e}
+html[data-theme=dark] #wiit-pricing-page .dialog-demo svg{color:#a8c8f4}

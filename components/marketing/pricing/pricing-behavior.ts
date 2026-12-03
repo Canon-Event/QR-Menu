@@ -3,29 +3,6 @@
 export function initializePricing(scope){
 const {document,setTimeout,clearTimeout,requestAnimationFrame,cancelAnimationFrame}=scope;
 (() => {
-    const header = document.querySelector('.nav');
-    const navigation = document.getElementById('site-navigation');
-    const menu = document.getElementById('nav-menu-toggle');
-    const mobile = matchMedia('(max-width:600px)');
-    function setMenu(open) {
-        header.dataset.menuOpen = String(open);
-        menu.setAttribute('aria-expanded', String(open));
-        menu.setAttribute('aria-label', open ? 'Close navigation' : 'Open navigation');
-        navigation.inert = mobile.matches && !open;
-    }
-    scope.listen(menu, 'click', () => setMenu(header.dataset.menuOpen !== 'true'));
-    scope.listen(navigation, 'click', event => { if (event.target.closest('a'))
-        setMenu(false); });
-    scope.listen(document, 'pointerdown', event => { if (!header.contains(event.target))
-        setMenu(false); });
-    scope.listen(mobile, 'change', () => setMenu(false));
-    scope.listen(header, 'keydown', event => {
-        if (event.key === 'Escape' && header.dataset.menuOpen === 'true') {
-            setMenu(false);
-            menu.focus();
-        }
-    });
-    setMenu(false);
     const reduced = matchMedia('(prefers-reduced-motion:reduce)');
     const pointer = matchMedia('(hover:hover) and (pointer:fine)');
     const cards = [...document.querySelectorAll('[data-plan]')];

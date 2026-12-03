@@ -7,16 +7,18 @@ export default function PricingRuntime() {
   useEffect(() => {
     const root = document.getElementById('wiit-pricing-page')
     if (!root) return
-    const markup = root.innerHTML
+    const content = root.querySelector<HTMLElement>('[data-pricing-content]')
+    if (!content) return
+    const markup = content.innerHTML
     const cleanups: Array<() => void> = []
     const timers = new Set<number>(), frames = new Set<number>()
     let active = true
     const scopedDocument = new Proxy(document, {
       get(target, key) {
-        if (key === 'body') return root
-        if (key === 'querySelector') return root.querySelector.bind(root)
-        if (key === 'querySelectorAll') return root.querySelectorAll.bind(root)
-        if (key === 'getElementById') return (id: string) => root.querySelector('#' + CSS.escape(id))
+        if (key === 'body') return content
+        if (key === 'querySelector') return content.querySelector.bind(content)
+        if (key === 'querySelectorAll') return content.querySelectorAll.bind(content)
+        if (key === 'getElementById') return (id: string) => content.querySelector('#' + CSS.escape(id))
         const value = Reflect.get(target, key, target)
         return typeof value === 'function' ? value.bind(target) : value
       },
@@ -45,9 +47,9 @@ export default function PricingRuntime() {
       cleanups.reverse().forEach(cleanup => cleanup())
       timers.forEach(id => window.clearTimeout(id))
       frames.forEach(id => window.cancelAnimationFrame(id))
-      root.querySelectorAll('dialog[open]').forEach(dialog => HTMLDialogElement.prototype.close.call(dialog))
-      root.getAnimations({ subtree: true }).forEach(animation => animation.cancel())
-      root.innerHTML = markup
+      content.querySelectorAll('dialog[open]').forEach(dialog => HTMLDialogElement.prototype.close.call(dialog))
+      content.getAnimations({ subtree: true }).forEach(animation => animation.cancel())
+      content.innerHTML = markup
       delete root.dataset.enhanced
     }
     try {

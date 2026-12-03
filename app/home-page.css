@@ -1314,6 +1314,7 @@ html[data-theme] #wiit-home-page.hydrilla-design :is(#playground,#appearance) .i
 #wiit-home-page.hydrilla-design #appearance .tour-native-phone .tour-phone-stepper{grid-column:1/-1;grid-row:2;margin:0;align-self:start}
 
 /* Ease into the expansion, then reveal links after the header starts moving. */
+@media (min-width:601px){#wiit-home-page.hydrilla-design .nav .nav-links a:last-child{display:block}}
 @media (prefers-reduced-motion:no-preference){
   #wiit-home-page.hydrilla-design .nav{
     --header-ease:cubic-bezier(.4,0,.2,1);
