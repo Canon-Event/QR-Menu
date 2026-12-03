@@ -7,6 +7,8 @@ import LeaveBalances from '@/components/dashboard/LeaveBalances'
 import PayrollCostCard from '@/components/dashboard/PayrollCostCard'
 import EmployeeWorkspaceProvider from '@/components/dashboard/EmployeeWorkspaceTabs'
 import { createEmployeeDemoData } from '@/lib/employee-demo-data'
+import { requireService } from '@/lib/service-access'
+import ServiceUnavailable from '@/components/dashboard/ServiceUnavailable'
 
 export default async function EmployeeLayout({ children }: { children: React.ReactNode }) {
   const supabase = await createSupabaseServerClient()
@@ -17,6 +19,7 @@ export default async function EmployeeLayout({ children }: { children: React.Rea
   if (user) {
     const { data: restaurant } = await supabase.from('restaurants').select('id,slug').eq('owner_id', user.id).limit(1).maybeSingle()
     if (restaurant) {
+      if(await requireService(restaurant.id,'employees'))return <ServiceUnavailable service="employees"/>
       leaveUrl = `/leave/${restaurant.slug}`
       const { data } = await supabase.from('employees').select('id,full_name,employee_code,photo_path').eq('restaurant_id', restaurant.id).order('full_name')
       employees = await Promise.all((data || []).map(async (item) => {

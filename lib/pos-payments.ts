@@ -17,12 +17,12 @@ export function verifySignature(body: string, signature: string | null, secret: 
 export class ProviderError extends Error {
   constructor(public rejected: boolean) { super('The payment provider could not complete the request.') }
 }
-export async function provider(account: Merchant, path: string, body?: Record<string, unknown>) {
+export async function provider(account: Merchant, path: string, body?: Record<string, unknown>, options?: { method?: 'PATCH'; idempotencyKey?: string }) {
   let response: Response
   try {
     response = await fetch(`https://api.razorpay.com/v1/${path}`, {
-      method: body ? 'POST' : 'GET', cache: 'no-store', signal: AbortSignal.timeout(15_000),
-      headers: { Authorization: `Basic ${Buffer.from(`${account.keyId}:${account.keySecret}`).toString('base64')}`, 'Content-Type': 'application/json' },
+      method: options?.method || (body ? 'POST' : 'GET'), cache: 'no-store', signal: AbortSignal.timeout(15_000),
+      headers: { Authorization: `Basic ${Buffer.from(`${account.keyId}:${account.keySecret}`).toString('base64')}`, 'Content-Type': 'application/json', ...(options?.idempotencyKey ? {'X-Refund-Idempotency':options.idempotencyKey}: {}) },
       ...(body ? { body: JSON.stringify(body) } : {}),
     })
   } catch { throw new ProviderError(false) }

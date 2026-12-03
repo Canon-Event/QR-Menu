@@ -22,7 +22,7 @@ function parseBoolean(value: string, fallback: boolean, kind: 'veg' | 'available
 }
 
 export async function GET() {
-  const auth = await getOwnedRestaurant()
+  const auth = await getOwnedRestaurant('csv_tools')
   if ('error' in auth) return auth.error
   const [{ data: categories, error: categoryError }, { data: dishes, error: dishError }] = await Promise.all([
     auth.supabase.from('categories').select('id,name').eq('restaurant_id', auth.restaurantId),
@@ -47,7 +47,7 @@ export async function GET() {
 export async function POST(request: Request) {
   const unsafe = rejectUnsafeRequest(request, true)
   if (unsafe) return unsafe
-  const auth = await getOwnedRestaurant()
+  const auth = await getOwnedRestaurant('csv_tools')
   if ('error' in auth) return auth.error
   const form = await readFormBody(request, MAX_FILE_BYTES + 65_536)
   const upload = form?.get('file')

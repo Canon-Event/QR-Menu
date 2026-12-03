@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation'
 import { IconArrowRight, IconExternalLink } from '@/components/marketing/Icons'
 import BrandLogo from '@/components/ui/BrandLogo'
 import MenuModeSelector from '@/components/dashboard/MenuModeSelector'
+import { dashboardReturnPath } from '@/lib/auth-redirect'
 import type { MenuMode } from '@/types'
 
 const templates = [
@@ -42,7 +43,7 @@ export default function RestaurantSetupPage() {
       setError(result.error || 'Something went wrong. Please try again.')
       return
     }
-    router.push('/dashboard')
+    router.push(dashboardReturnPath(new URLSearchParams(window.location.search).get('next'), window.location.origin))
     router.refresh()
   }
 

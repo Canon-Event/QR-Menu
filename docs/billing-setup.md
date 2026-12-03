@@ -1,5 +1,7 @@
 # Billing and restaurant operations
 
+For WIIT Standard/Premium membership checkout on `/plans`, see [subscription setup](subscription-setup.md). The restaurant payment configuration below is separate.
+
 This module was implemented independently. It uses the existing Next.js, Supabase authentication, menu and order records. It does not import the external restaurant POS repository, replace existing menus, or change subscription payments.
 
 ## Activate locally, then in your deployment

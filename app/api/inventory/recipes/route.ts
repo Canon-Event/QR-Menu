@@ -5,7 +5,7 @@ import { isUuid, parseQuantity, parseUnit } from '@/lib/menu-validation'
 
 export async function PUT(request: Request) {
   const unsafe = rejectUnsafeRequest(request); if (unsafe) return unsafe
-  const auth = await getOwnedRestaurant(); if ('error' in auth) return auth.error
+  const auth = await getOwnedRestaurant('inventory'); if ('error' in auth) return auth.error
   const body = (await readJsonBody(request) ?? {})
   if (!isUuid(body?.dishId) || !Array.isArray(body?.items) || body.items.length > 200) return NextResponse.json({ error: 'Invalid recipe.' }, { status: 400 })
   const { data: dish } = await auth.supabase.from('dishes').select('id').eq('id', body.dishId).eq('restaurant_id', auth.restaurantId).maybeSingle()

@@ -1,3 +1,5 @@
+import { requireService } from '@/lib/service-access'
+import ServiceUnavailable from '@/components/dashboard/ServiceUnavailable'
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { createSupabaseServerClient } from '@/lib/supabase-server'
@@ -12,6 +14,7 @@ export default async function AnalyticsPage() {
 
   const { data: restaurant } = await supabase.from('restaurants').select('id,name,currency').eq('owner_id', user.id).limit(1).maybeSingle()
   if (!restaurant) redirect('/dashboard/setup')
+  if(await requireService(restaurant.id,'analytics'))return <ServiceUnavailable service="analytics"/>
 
   const since = new Date(Date.now() - 30 * 86400000).toISOString()
   const [{ count: visits }, { data: orders }, { data: items }] = await Promise.all([

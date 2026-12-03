@@ -6,7 +6,7 @@ import { cleanText, isUuid, MENU_LIMITS, parseSortOrder } from '@/lib/menu-valid
 export async function POST(request: Request) {
   const unsafe = rejectUnsafeRequest(request)
   if (unsafe) return unsafe
-  const auth = await getOwnedRestaurant()
+  const auth = await getOwnedRestaurant('digital_menu')
   if ('error' in auth) return auth.error
   const body = (await readJsonBody(request) ?? {})
   const name = cleanText(body?.name, MENU_LIMITS.categoryName)
@@ -21,7 +21,7 @@ export async function POST(request: Request) {
 export async function PATCH(request: Request) {
   const unsafe = rejectUnsafeRequest(request)
   if (unsafe) return unsafe
-  const auth = await getOwnedRestaurant()
+  const auth = await getOwnedRestaurant('digital_menu')
   if ('error' in auth) return auth.error
   const body = (await readJsonBody(request) ?? {})
   if (!isUuid(body?.id)) return NextResponse.json({ error: 'Invalid category.' }, { status: 400 })
@@ -46,7 +46,7 @@ export async function PATCH(request: Request) {
 export async function DELETE(request: Request) {
   const unsafe = rejectUnsafeRequest(request)
   if (unsafe) return unsafe
-  const auth = await getOwnedRestaurant()
+  const auth = await getOwnedRestaurant('digital_menu')
   if ('error' in auth) return auth.error
   const body = (await readJsonBody(request) ?? {})
   if (!isUuid(body?.id)) return NextResponse.json({ error: 'Invalid category.' }, { status: 400 })

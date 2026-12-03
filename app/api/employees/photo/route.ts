@@ -8,7 +8,7 @@ const allowed = new Map([['image/jpeg','jpg'],['image/png','png'],['image/webp',
 export async function POST(request: Request) {
   const unsafe = rejectUnsafeRequest(request, true); if (unsafe) return unsafe
   const origin=request.headers.get('origin');if(origin&&origin!==new URL(request.url).origin)return NextResponse.json({error:'Invalid request origin.'},{status:403})
-  const auth=await getOwnedRestaurant();if('error'in auth)return auth.error
+  const auth=await getOwnedRestaurant('employees');if('error'in auth)return auth.error
   const form=await readFormBody(request).catch(()=>null),employeeId=form?.get('employeeId'),file=form?.get('photo')
   if(!isUuid(employeeId)||!(file instanceof File))return NextResponse.json({error:'Select a valid employee photo.'},{status:400})
   const extension=allowed.get(file.type);if(!extension||file.size<1||file.size>3145728)return NextResponse.json({error:'Use a JPG, PNG or WebP image up to 3 MB.'},{status:400})

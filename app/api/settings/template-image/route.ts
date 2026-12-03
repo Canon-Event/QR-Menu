@@ -7,7 +7,7 @@ const allowedSlots = new Set(['imageUrl', 'menuImageOne', 'menuImageTwo', 'menuI
 
 export async function POST(request: Request) {
   const unsafe = rejectUnsafeRequest(request, true); if (unsafe) return unsafe
-  const auth = await getOwnedRestaurant(); if ('error' in auth) return auth.error
+  const auth = await getOwnedRestaurant('menu_design'); if ('error' in auth) return auth.error
   const form = await readFormBody(request).catch(() => null)
   const file = form?.get('image')
   const slot = String(form?.get('slot') || '')

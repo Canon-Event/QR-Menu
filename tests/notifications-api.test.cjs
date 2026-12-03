@@ -2,6 +2,7 @@ const test=require('node:test'),assert=require('node:assert/strict'),{randomUUID
 const {notificationFixture}=require('./helpers/notification-fixture.cjs'),{loadServer}=require('./helpers/load-server.cjs')
 test('notification HTTP endpoints enforce sessions, origins, cursors, role-scoped mutations and safe tracking DTOs',async t=>{
   const h=await notificationFixture();t.after(()=>h.db.close());let actor=h.owner
+  await require('./helpers/service-migrations.cjs').installServiceMigrations(h.db)
   const rpc=async(name,args)=>{try{return {data:await h.call(name,args,actor),error:null}}catch(e){return {data:null,error:{code:e.code,message:e.message}}}}
   const overrides={
     '@/lib/supabase-server':{createSupabaseServerClient:async()=>({auth:{getUser:async()=>({data:{user:actor?{id:actor}:null}})},rpc})},

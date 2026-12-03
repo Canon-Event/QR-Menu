@@ -1,0 +1,118 @@
+// Real React admin UI, real route handlers, real isolated PostgreSQL and local provider fixtures.
+const fs=require('node:fs'),path=require('node:path'),ts=require('typescript'),assert=require('node:assert/strict')
+const {chromium}=require('playwright'),postcss=require('postcss'),tailwind=require('tailwindcss')
+const {platformFixture}=require('./helpers/platform-fixture.cjs'),{loadTypeScript}=require('./helpers/load-typescript.cjs')
+const output='artifacts/platform-admin-qa'
+;(async()=>{
+  fs.mkdirSync(output,{recursive:true});const f=await platformFixture();let browser
+  try{
+    const start=await f.checkout(),p=f.capture(start.data.subscriptionId);await f.api.subscriptionVerify(f.request('/verify',p.body))
+    await f.db.exec('reset role');await f.db.query("update restaurants set name='The Courtyard',slug='the-courtyard' where id=$1",[f.restaurant])
+    const modules={};function bundle(file){const id=file.replaceAll('\\','/');if(modules[id])return id;modules[id]='';let code=ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.React,esModuleInterop:true}}).outputText;code=code.replace(/require\("([.@][^"]+)"\)/g,(match,name)=>{if(!name.startsWith('.')&&!name.startsWith('@/'))return match;let base=name.startsWith('@/')?name.slice(2):path.join(path.dirname(file),name);const dependency=['.tsx','.ts','.cjs'].map(ext=>base+ext).find(fs.existsSync);if(!dependency)throw new Error('Missing browser module '+name);return 'require('+JSON.stringify(bundle(dependency))+')'});modules[id]=code;return id}
+    const entry=bundle('components/admin/AdminWorkspace.tsx');modules['lucide-react']=fs.readFileSync(require.resolve('lucide-react'),'utf8')
+    const runtime=`const modules={${Object.entries(modules).map(([id,code])=>JSON.stringify(id)+':function(module,exports,require){'+code+'\n}').join(',')}};const cache={};function require(n){if(n==='react')return React;if(n==='next/link')return p=>React.createElement('a',p,p.children);if(n==='admin')n=${JSON.stringify(entry)};if(cache[n])return cache[n].exports;const m={exports:{}};cache[n]=m;modules[n](m,m.exports,require);return m.exports;}`
+    const css=(await postcss([tailwind(loadTypeScript('tailwind.config.ts').default)]).process(fs.readFileSync('app/globals.css','utf8')+'\n'+fs.readFileSync('app/responsive.css','utf8')+'\n'+fs.readFileSync('app/admin/platform-admin.css','utf8'),{from:undefined})).css
+    const assets={'/style.css':['text/css',css],'/react.js':['text/javascript',fs.readFileSync(path.join(path.dirname(require.resolve('react/package.json')),'umd/react.development.js'),'utf8')],'/dom.js':['text/javascript',fs.readFileSync(path.join(path.dirname(require.resolve('react-dom/package.json')),'umd/react-dom.development.js'),'utf8')],'/runtime.js':['text/javascript',runtime]}
+    browser=await chromium.launch({channel:'chrome'});const context=await browser.newContext({viewport:{width:1440,height:1000},reducedMotion:'reduce'}),page=await context.newPage(),errors=[]
+    page.on('pageerror',e=>errors.push(e.message))
+    await context.route('**/*',async route=>{
+      const req=route.request(),url=new URL(req.url()),p=url.pathname
+      if(url.hostname!=='admin.test')return route.abort()
+      if(assets[p])return route.fulfill({contentType:assets[p][0],body:assets[p][1]})
+      if(p.startsWith('/fonts/'))return route.fulfill({contentType:'font/woff2',path:path.join('public',p)})
+      if(p.startsWith('/api/admin/')){
+        const request=new Request(req.url(),{method:req.method(),headers:{'Content-Type':'application/json','x-proxy-ip':'192.0.2.10'},...(req.method()==='POST'?{body:req.postData()}: {})})
+        const response=p.endsWith('/actions')?await f.adminApi.platformPost(request):await f.adminApi.platformGet(request,p.split('/').at(-1))
+        return route.fulfill({status:response.status,body:await response.text(),headers:Object.fromEntries(response.headers)})
+      }
+      const section=p.split('/')[2]||'overview'
+      return route.fulfill({contentType:'text/html',body:`<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>${fs.readFileSync('components/marketing/marketing-font.css','utf8')}</style><link rel="stylesheet" href="/style.css"></head><body style="margin:0"><div id="mount"></div><script src="/react.js"></script><script src="/dom.js"></script><script src="/runtime.js"></script><script>ReactDOM.createRoot(document.getElementById('mount')).render(React.createElement(require('admin').default,{section:${JSON.stringify(section)}}))</script></body></html>`})
+    })
+    await page.goto('https://admin.test/admin');await page.getByText('The Courtyard',{exact:true}).waitFor();await page.evaluate(()=>document.fonts.ready)
+    for(const [width,height]of[[1440,1000],[1024,900],[820,1180],[768,1024],[390,844],[320,740]]){
+      await page.setViewportSize({width,height});await page.evaluate(()=>{scrollTo({top:0,left:0,behavior:'instant'});document.documentElement.style.scrollBehavior='auto'});await page.waitForTimeout(300);
+      assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false,width+'px page overflow')
+      await page.screenshot({path:output+'/overview-'+width+'.png',fullPage:true})
+    }
+    await page.getByRole('button',{name:'Open admin navigation'}).click();assert.equal(await page.locator('.admin-body').evaluate(e=>e.inert),true)
+    await page.keyboard.press('Escape');assert.equal(await page.locator('.admin-body').evaluate(e=>e.inert),false)
+    await page.setViewportSize({width:1440,height:1000})
+    await page.goto('https://admin.test/admin/restaurants');await page.getByText('The Courtyard',{exact:true}).waitFor()
+    await page.getByLabel('Search records').fill('Courtyard');await page.waitForFunction(()=>document.querySelector('.admin-pagination').textContent.includes('1 records'))
+    await page.getByRole('button',{name:'View The Courtyard',exact:true}).click()
+    const restaurantControls=page.getByRole('region',{name:'Restaurant service access',exact:true})
+    await restaurantControls.getByLabel('Inventory & recipes access').selectOption('deny')
+    await restaurantControls.getByLabel('Reason for access change').fill('Block inventory for this restaurant while preserving its records.')
+    await restaurantControls.getByLabel('I understand these access changes take effect immediately.').check()
+    await restaurantControls.getByRole('button',{name:'Save restaurant access',exact:true}).click()
+    await restaurantControls.getByText('Restaurant access updated.',{exact:true}).waitFor()
+    assert.equal((await(await f.get('services',{restaurant:f.restaurant})).json()).features.inventory,false)
+    await restaurantControls.getByLabel('Service access active').uncheck()
+    await restaurantControls.getByLabel('Reason for access change').fill('Temporarily suspend all restaurant service access.')
+    await restaurantControls.getByLabel('I understand these access changes take effect immediately.').check()
+    await restaurantControls.getByRole('button',{name:'Save restaurant access',exact:true}).click()
+    await page.waitForFunction(()=>document.querySelector('.admin-service-master .admin-badge')?.textContent==='Suspended'&&!document.querySelector('.admin-service-controls [role=status]')?.textContent.includes('Loading'))
+    assert.equal((await(await f.get('services',{restaurant:f.restaurant})).json()).enabled,false)
+    await page.setViewportSize({width:390,height:844});await restaurantControls.screenshot({path:output+'/restaurant-services-mobile.png'})
+    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false)
+    await restaurantControls.getByLabel('Service access active').check()
+    await restaurantControls.getByLabel('Inventory & recipes access').selectOption('inherit')
+    await restaurantControls.getByLabel('Reason for access change').fill('Restore restaurant services and inherited inventory access.')
+    await restaurantControls.getByLabel('I understand these access changes take effect immediately.').check()
+    await restaurantControls.getByRole('button',{name:'Save restaurant access',exact:true}).click()
+    await restaurantControls.getByText('Restaurant access updated.',{exact:true}).waitFor()
+    await page.setViewportSize({width:1440,height:1000});await page.getByRole('button',{name:'Suspend public menu',exact:true}).click()
+    await page.getByLabel('Reason for this action').fill('Restaurant requested a temporary public menu pause.')
+    await page.getByLabel('I reviewed the target record and the effect of this action.').check();await page.getByRole('button',{name:'Confirm action',exact:true}).click();await page.getByText('The action was recorded.',{exact:true}).waitFor()
+    assert.equal((await (await f.get('restaurants')).json()).rows.find(r=>r.id===f.restaurant).is_active,false)
+    await page.goto('https://admin.test/admin/inbox');await page.getByRole('button',{name:'Open query from Test owner',exact:true}).click();await page.getByRole('button',{name:'Update query',exact:true}).click()
+    await page.getByLabel('Query status').selectOption('resolved');await page.getByLabel('Internal note').fill('Helped the restaurant complete its setup.');await page.getByLabel('Assign to me').check();await page.getByLabel('Reason for this action').fill('Setup request resolved after internal review.');await page.getByLabel('I reviewed the target record and the effect of this action.').check();await page.getByRole('button',{name:'Confirm action',exact:true}).click();await page.getByText('The action was recorded.',{exact:true}).waitFor()
+    await page.goto('https://admin.test/admin/subscriptions');await page.getByRole('button',{name:'Manage The Courtyard subscription',exact:true}).click();await page.getByRole('button',{name:'Change at renewal',exact:true}).click()
+    await page.getByLabel('Next plan').selectOption('premium');await page.getByLabel('Reason for this action').fill('Owner requested Premium at the next renewal.');await page.getByLabel('I reviewed the target record and the effect of this action.').check();await page.getByRole('button',{name:'Schedule for next renewal',exact:true}).click();await page.getByText('Plan change scheduled for the next renewal.',{exact:true}).waitFor();assert.equal(await f.tier(),2)
+    await page.getByRole('button',{name:'Manage The Courtyard subscription',exact:true}).click();await page.getByRole('button',{name:'Refund',exact:true}).click();await page.getByLabel('Refund amount (INR)').fill('100');await page.getByLabel('Reason for this action').fill('Approved a partial membership refund for this test.');await page.getByLabel('I reviewed the target record and the effect of this action.').check();await page.getByRole('button',{name:'Confirm refund',exact:true}).click();await page.getByText('The action was recorded.',{exact:true}).waitFor();assert.equal(f.refunds.size,1)
+    await page.goto('https://admin.test/admin/health');await page.getByRole('button',{name:'Run health checks',exact:true}).click();await page.getByText('Health checks completed.',{exact:true}).waitFor();await page.getByRole('button',{name:'Create incident',exact:true}).click();await page.getByLabel('Incident title').fill('Payment provider latency under investigation');await page.getByLabel('Investigation update').fill('Investigating a reported increase in payment latency.');await page.getByLabel('I reviewed the target record and the effect of this action.').check();await page.getByRole('button',{name:'Confirm action',exact:true}).click();await page.getByText('The action was recorded.',{exact:true}).waitFor()
+    await page.setViewportSize({width:390,height:844});await page.getByRole('button',{name:'Switch to dark mode',exact:true}).click();await page.screenshot({path:output+'/health-mobile-dark.png',fullPage:true});assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false)
+    for(const section of ['plans','refunds','activity']){await page.goto('https://admin.test/admin/'+section);await page.locator('.admin-footer').waitFor();assert.equal(await page.locator('[role=alert]').count(),0);await page.screenshot({path:output+'/'+section+'-mobile.png',fullPage:true})}
+    await page.goto('https://admin.test/admin/plans')
+    await page.getByRole('button',{name:'Manage Premium services',exact:true}).waitFor()
+    assert.equal(await page.locator('.admin-plan-card').count(),3)
+    assert.equal(await page.getByRole('region',{name:'Plan service controls',exact:true}).count(),0,'Service editor should not push pricing down on initial load')
+    await page.setViewportSize({width:1440,height:1000})
+    assert.equal(await page.locator('.admin-plan-card').evaluateAll(cards=>cards.every(card=>card.getBoundingClientRect().bottom<innerHeight)),true,'All plans should be reachable in the desktop first view')
+    await page.screenshot({path:output+'/plan-overview-desktop.png',fullPage:true})
+    await page.getByRole('button',{name:'Manage Premium services',exact:true}).click()
+    await page.getByRole('dialog',{name:'Premium services',exact:true}).waitFor()
+    assert.equal(await page.getByRole('button',{name:/^Premium.*restaurants?$/}).getAttribute('aria-pressed'),'true','Each plan button must open the correct service tab')
+    await page.keyboard.press('Escape');await page.getByRole('dialog',{name:'Premium services',exact:true}).waitFor({state:'hidden'})
+    await page.getByRole('button',{name:'Manage Standard services',exact:true}).click()
+    await page.getByRole('dialog',{name:'Standard services',exact:true}).getByLabel('Loyalty & rewards',{exact:false}).uncheck()
+    await page.keyboard.press('Escape');await page.getByRole('heading',{name:'Discard unsaved changes?',exact:true}).waitFor()
+    await page.getByRole('button',{name:'Keep editing',exact:true}).click()
+    assert.equal(await page.getByRole('region',{name:'Plan service controls',exact:true}).getByLabel('Loyalty & rewards',{exact:false}).isChecked(),false,'Keep editing must preserve unsaved selections')
+    await page.getByRole('button',{name:'Close service settings',exact:true}).click();await page.getByRole('button',{name:'Discard and close',exact:true}).click()
+    assert.equal(await page.evaluate(()=>document.activeElement?.getAttribute('aria-label')),'Manage Standard services','Closing must restore focus to the opening plan')
+    assert.equal((await(await f.get('services')).json()).plans.find(p=>p.tier===2).features.loyalty,true,'Discard must not save access changes')
+    const premiumCard=page.locator('.admin-plan-card').filter({has:page.getByRole('heading',{name:'Premium',exact:true})})
+    await premiumCard.getByRole('button',{name:'Publish pricing version',exact:true}).click()
+    await page.getByLabel('Monthly price (INR)').fill('2999');await page.getByLabel('One-time setup (INR)').fill('1600');await page.getByLabel('Razorpay monthly plan ID').fill('plan_Premium')
+    await page.getByLabel('Reason for this action').fill('Set Premium to 4599 initially and 2999 on subsequent renewals.')
+    await page.getByLabel('I reviewed the target record and the effect of this action.').check();await page.getByRole('button',{name:'Confirm action',exact:true}).click()
+    await page.getByText('Pricing version published for new checkouts.',{exact:true}).waitFor()
+    const currentPremium=(await(await f.get('plans')).json()).rows.find(p=>p.plan_key==='premium'&&p.current_version)
+    assert.equal(currentPremium.monthly_paise,299900);assert.equal(currentPremium.setup_paise,160000)
+    await page.getByRole('button',{name:'Manage Standard services',exact:true}).click()
+    const planControls=page.getByRole('region',{name:'Plan service controls',exact:true})
+    assert.equal(await planControls.locator('.admin-service-tabs').getByRole('button',{name:/^Standard.*restaurants?$/}).getAttribute('aria-pressed'),'true')
+    await planControls.getByLabel('Loyalty & rewards', {exact:false}).uncheck()
+    await planControls.getByLabel('Reason for access change').fill('Remove loyalty from the Standard plan for this isolated test.')
+    await planControls.getByLabel('I understand these access changes take effect immediately.').check()
+    await planControls.getByRole('button',{name:'Save Standard services',exact:true}).click()
+    await planControls.getByText('Services updated for all restaurants using Standard.',{exact:true}).waitFor()
+    assert.equal((await(await f.get('services',{restaurant:f.restaurant})).json()).features.loyalty,false)
+    for(const width of [1440,820,390,320]){await page.setViewportSize({width,height:900});assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false,'Service editor overflow '+width);assert.equal(await planControls.locator('.admin-form-actions').evaluate(e=>{const parent=e.closest('section').getBoundingClientRect();return [...e.querySelectorAll('button')].every(b=>{const r=b.getBoundingClientRect();return r.left>=parent.left&&r.right<=parent.right})}),true,'Service actions clipped '+width);const close=await page.getByRole('button',{name:'Close service settings',exact:true}).boundingBox();assert.ok(close.y>=0&&close.y+close.height<=900,'Close button must remain reachable '+width);await page.screenshot({path:output+'/services-'+width+'.png',fullPage:true})}
+    await page.keyboard.press('Escape')
+    for(const width of [1440,820,390,320]){await page.setViewportSize({width,height:900});await page.screenshot({path:output+'/plan-overview-'+width+'.png',fullPage:true});assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false,'Plan overview overflow '+width)}
+    assert.deepEqual(errors,[])
+    console.log('PASS actual admin React/API/PostgreSQL at six widths; plan service controls, restaurant overrides, service suspension/restoration, navigation, dark mode, search, queries, next-renewal plan changes, refunds, health and incidents. Isolated synthetic data only; no real provider or customer records changed.')
+  }finally{await browser?.close();await f.close()}
+})().catch(e=>{console.error(e);process.exitCode=1})

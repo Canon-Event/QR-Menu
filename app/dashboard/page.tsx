@@ -1,3 +1,5 @@
+import { getServiceAccess } from '@/lib/service-access'
+import ServiceUnavailable from '@/components/dashboard/ServiceUnavailable'
 import Link from 'next/link'
 import { NotificationBell } from '@/components/notifications/NotificationCenter'
 import { createSupabaseServerClient } from '@/lib/supabase-server'
@@ -42,6 +44,9 @@ export default async function DashboardPage() {
   const restaurant = restaurants?.[0] as Restaurant | undefined
   if (!restaurant) return <div className="dashboard-empty">No restaurant set up yet. <Link href="/dashboard/setup">Set up now <IconArrowRight className="h-4 w-4" /></Link></div>
 
+  const access=await getServiceAccess(restaurant.id)
+  if(!access.enabled)return <ServiceUnavailable suspended/>
+
   const [qrDataURL, dishResult, categoryResult, recentResult, visitResult, orderResult, ingredientResult] = await Promise.all([
     generateQRDataURL(restaurant.slug),
     supabase.from('dishes').select('*', { count: 'exact', head: true }).eq('restaurant_id', restaurant.id),
@@ -52,9 +57,9 @@ export default async function DashboardPage() {
     supabase.from('ingredients').select('*', { count: 'exact', head: true }).eq('restaurant_id', restaurant.id),
   ])
   const sample = createDashboardSampleData()
-  const isSamplePreview = !dishResult.count && !categoryResult.count && !orderResult.data?.length && !visitResult.count && !ingredientResult.count
+  const isSamplePreview = access.features.digital_menu && access.features.orders && access.features.analytics && access.features.inventory && !dishResult.count && !categoryResult.count && !orderResult.data?.length && !visitResult.count && !ingredientResult.count
   const tier = (restaurant.tier as Tier) || 1
-  const features = TIER_FEATURES[tier]
+  const features = {...TIER_FEATURES[tier],has3D:access.features.models_3d}
   const dishes = (isSamplePreview ? sample.recentDishes : recentResult.data ?? []) as Dish[]
   const orders = isSamplePreview ? sample.orders : orderResult.data ?? []
   const dishCount = isSamplePreview ? sample.dishCount : dishResult.count ?? 0

@@ -27,7 +27,7 @@ function result(data: Record<string, unknown>) {
 }
 
 export async function GET() {
-  const auth = await getOwnedRestaurant(); if ('error' in auth) return auth.error
+  const auth = await getOwnedRestaurant('ai_menu'); if ('error' in auth) return auth.error
   const { data, error } = await auth.supabase.rpc('ai_menu_state', { p_restaurant: auth.restaurantId })
   return error ? dbError(error) : json({ ...data, configured: !!process.env.GEMINI_API_KEY && !!process.env.SUPABASE_SERVICE_ROLE_KEY, ocrConfigured: !!process.env.SUPABASE_SERVICE_ROLE_KEY })
 }
@@ -35,7 +35,7 @@ export async function GET() {
 export async function POST(request: Request) {
   const localOcr = request.headers.get('content-type')?.split(';')[0].trim().toLowerCase() === 'application/json'
   const unsafe = rejectUnsafeRequest(request, !localOcr, localOcr ? MENU_OCR_MAX_BODY : undefined); if (unsafe) return unsafe
-  const auth = await getOwnedRestaurant(); if ('error' in auth) return auth.error
+  const auth = await getOwnedRestaurant('ai_menu'); if ('error' in auth) return auth.error
   if (localOcr) {
     if (!process.env.SUPABASE_SERVICE_ROLE_KEY) return json({ error: 'Menu draft storage needs the server service key.' }, 503)
     if (uploadLimited(auth.restaurantId)) return json({ error: 'Too many requests. Wait a minute before trying again.' }, 429, 60)
@@ -85,7 +85,7 @@ export async function POST(request: Request) {
 
 export async function PATCH(request: Request) {
   const unsafe = rejectUnsafeRequest(request, false, 100_000); if (unsafe) return unsafe
-  const auth = await getOwnedRestaurant(); if ('error' in auth) return auth.error
+  const auth = await getOwnedRestaurant('ai_menu'); if ('error' in auth) return auth.error
   const body = await readJsonBody(request, 100_000)
   if (!body) return json({ error: 'The request is invalid or too large. Publish fewer dishes at once.' }, 400)
   try {

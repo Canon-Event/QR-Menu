@@ -4,6 +4,7 @@ import { getOwnedRestaurant, menuDatabaseError, rejectUnsafeRequest } from '@/li
 import { cleanText } from '@/lib/menu-validation'
 import { MENU_FONT_KEYS } from '@/lib/menu-fonts'
 import { parseCategoryPresentation } from '@/lib/menu-layout'
+import { requireService } from '@/lib/service-access'
 
 const slugPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
 const colorPattern = /^#[0-9a-f]{6}$/i
@@ -17,6 +18,8 @@ export async function PATCH(request: Request) {
   const auth = await getOwnedRestaurant(); if ('error' in auth) return auth.error
   const body = (await readJsonBody(request) ?? {})
   const section = body?.section
+  if(['template','template_customization','qr'].includes(section)){const denied=await requireService(auth.restaurantId,'menu_design');if(denied)return denied}
+  if(section==='menu_mode'&&body.menuMode==='ordering'){const denied=await requireService(auth.restaurantId,'orders');if(denied)return denied}
 
   if (section === 'account') {
     const displayName = cleanText(body?.displayName, 100)

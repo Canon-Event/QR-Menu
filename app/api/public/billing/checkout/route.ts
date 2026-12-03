@@ -5,6 +5,7 @@ import { enforceRateLimit, ipRateRule } from '@/lib/rate-limit-server'
 import { UUID } from '@/lib/pos'
 import { merchantFor, provider, ProviderError } from '@/lib/pos-payments'
 import { gateway, posError } from '@/lib/pos-server'
+import { requireService } from '@/lib/service-access'
 
 export async function POST(request: Request) {
   const unsafe = rejectUnsafeRequest(request); if (unsafe) return unsafe
@@ -17,6 +18,7 @@ export async function POST(request: Request) {
   if (throttled) return throttled
   const lookup = await gateway('lookup', { token: body!.token })
   if (lookup.error) return NextResponse.json({ error: 'Bill not found.' }, { status: 404 })
+  const denied=await requireService(lookup.data.restaurant_id,'billing');if(denied)return denied
   const account = merchantFor(lookup.data.restaurant_id)
   if (!account) return NextResponse.json({ error: 'Online payments are not connected for this restaurant.' }, { status: 503 })
   const reserved = await gateway('checkout', { token: body!.token, request_key: body!.request_key, account_key_id: account.keyId })

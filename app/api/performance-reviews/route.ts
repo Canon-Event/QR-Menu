@@ -5,7 +5,7 @@ import { cleanText, isUuid } from '@/lib/menu-validation'
 
 export async function POST(request: Request) {
   const unsafe = rejectUnsafeRequest(request); if (unsafe) return unsafe
-  const auth = await getOwnedRestaurant(); if ('error' in auth) return auth.error
+  const auth = await getOwnedRestaurant('employees'); if ('error' in auth) return auth.error
   const body = (await readJsonBody(request) ?? {})
   const scores = ['punctuality', 'taskCompletion', 'guestFeedback', 'managerRating'].map((key) => Number(body?.[key]))
   if (!isUuid(body?.employeeId) || !scores.every((score) => Number.isInteger(score) && score >= 1 && score <= 5)) return NextResponse.json({ error: 'Select an employee and valid 1–5 ratings.' }, { status: 400 })

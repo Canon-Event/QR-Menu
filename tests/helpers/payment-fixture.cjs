@@ -3,6 +3,7 @@
 const http = require('node:http'), { randomUUID,createHmac } = require('node:crypto')
 const {loadServer}=require('./load-server.cjs')
 async function paymentFixture(h) {
+  await require('./service-migrations.cjs').installServiceMigrations(h.db)
   const account={keyId:'rzp_test_fixture',keySecret:'fixture-secret-only-1234',webhookSecret:'fixture-webhook-only-1234'}
   const orders=new Map(),payments=new Map(),refunds=new Map(),calls=[]
   let loseOrderResponse=false,loseRefundResponse=false,nextRefundStatus='processed', failOrderStatus=0
@@ -47,7 +48,7 @@ async function paymentFixture(h) {
   const overrides={
     '@/lib/supabase':{supabaseAdmin:()=>({rpc:async(name,args)=>{
       try{
-        if(['orders_submit','orders_submit_table','table_access_guest','request_rate_apply'].includes(name)) {
+        if(['orders_submit','orders_submit_table','table_access_guest','request_rate_apply','restaurant_service_access'].includes(name)) {
           await h.as(null,'service_role');const values=Object.values(args).map(v=>typeof v==='object'&&v!==null?JSON.stringify(v):v)
           return {data:(await h.db.query(`select ${name}(${Object.keys(args).map((k,i)=>`${k} => $${i+1}`).join(',')}) result`,values)).rows[0].result,error:null}
         }

@@ -15,11 +15,11 @@ const matchesPin = async (pin: string, stored: string) => {
   return timingSafeEqual(await derive(pin, salt), Buffer.from(hash, 'hex'))
 }
 
-export async function GET() { const auth = await getOwnedRestaurant(); if ('error' in auth) return auth.error; const { data, error } = await auth.supabase.from('payroll_security').select('restaurant_id').eq('restaurant_id', auth.restaurantId).maybeSingle(); if (error) return NextResponse.json({ error: 'Payroll security is unavailable. Run the employee-management SQL migration.' }, { status: 500 }); return NextResponse.json({ configured: Boolean(data) }) }
+export async function GET() { const auth = await getOwnedRestaurant('employees'); if ('error' in auth) return auth.error; const { data, error } = await auth.supabase.from('payroll_security').select('restaurant_id').eq('restaurant_id', auth.restaurantId).maybeSingle(); if (error) return NextResponse.json({ error: 'Payroll security is unavailable. Run the employee-management SQL migration.' }, { status: 500 }); return NextResponse.json({ configured: Boolean(data) }) }
 
 export async function POST(request: Request) {
   const unsafe = rejectUnsafeRequest(request); if (unsafe) return unsafe
-  const auth = await getOwnedRestaurant(); if ('error' in auth) return auth.error
+  const auth = await getOwnedRestaurant('employees'); if ('error' in auth) return auth.error
   const body = (await readJsonBody(request) ?? {})
   if (!['set', 'verify'].includes(body.action)) return NextResponse.json({ error: 'Invalid action.' }, { status: 400 })
   if (!validPin(body?.pin)) return NextResponse.json({ error: 'Use a six-digit Payroll PIN.' }, { status: 400 })

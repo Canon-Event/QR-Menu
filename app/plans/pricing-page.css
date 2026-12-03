@@ -80,3 +80,37 @@
 
 #wiit-pricing-page{min-height:100vh}#wiit-pricing-page main{background:transparent;color:inherit}
 html:not([data-theme=dark]):has(#wiit-pricing-page){color-scheme:light}html:has(#wiit-pricing-page) body{margin:0;background:transparent}
+
+/* Compact cards: size rows to their content instead of reserving empty message/price space. */
+#wiit-pricing-page .plan-card{padding:22px 24px;overflow:visible}
+#wiit-pricing-page .plan-top{min-height:36px;transition:opacity .16s}
+#wiit-pricing-page .plan-identity{min-height:72px;margin-top:8px;gap:12px;flex-direction:row;align-items:center}
+#wiit-pricing-page .plan-identity h2{font-size:28px}
+#wiit-pricing-page .chef{width:64px;height:64px;flex-basis:64px}
+#wiit-pricing-page .chef-message-slot{position:absolute;top:6px;left:18px;right:18px;z-index:2;min-height:0;margin:0;display:block;pointer-events:none}
+#wiit-pricing-page .chef-message{font-size:14px;line-height:1.45;padding:8px 10px;opacity:0;transform:translateY(-3px);transition:opacity .16s,transform .16s,visibility .16s}
+#wiit-pricing-page .chef-message[aria-hidden=false]{opacity:1;transform:none}
+#wiit-pricing-page .chef-message:before{top:auto;bottom:-5px;transform:rotate(225deg)}
+#wiit-pricing-page .plan-card:has(.chef[aria-expanded=true]) .plan-top{opacity:0;visibility:hidden}
+#wiit-pricing-page .plan-description{min-height:0;margin-top:8px;font-size:16px;line-height:1.6}
+#wiit-pricing-page .plan-description br{display:none}
+#wiit-pricing-page .plan-price{min-height:0;margin-top:18px}
+#wiit-pricing-page .price-detail,#wiit-pricing-page .plan-card .price-followup{font-size:14px;line-height:1.6}
+#wiit-pricing-page .plan-card>.button{margin:16px 0 18px;min-height:48px;font-size:16px}
+#wiit-pricing-page .feature-label{min-height:0;padding-top:16px}
+#wiit-pricing-page .plan-features{gap:9px;margin-top:12px}
+#wiit-pricing-page .plan-features li{font-size:16px;line-height:1.55;gap:9px}
+#wiit-pricing-page .plan-features small{font-size:14px;line-height:1.5}
+#wiit-pricing-page .plan-bottom{min-height:0;margin-top:auto;padding-top:18px;font-size:14px}
+#wiit-pricing-page .tip-link{font-size:14px;min-height:44px}
+@supports(grid-template-rows:subgrid){
+  @media(min-width:901px){
+    #wiit-pricing-page .plan-grid{grid-template-rows:repeat(8,auto);row-gap:0}
+    #wiit-pricing-page .plan-card{display:grid;grid-template-rows:subgrid;grid-row:span 8;row-gap:0}
+    #wiit-pricing-page .plan-bottom{margin-top:0}
+  }
+}
+@media(max-width:900px){
+  #wiit-pricing-page .plan-grid{gap:18px}
+  #wiit-pricing-page .plan-card{padding:22px}
+}

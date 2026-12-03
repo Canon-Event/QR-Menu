@@ -19,7 +19,8 @@ Restaurant digital menus delivered via QR code scan. Three subscription tiers.
 - **Supabase** — auth, Postgres, storage
 - **React Three Fiber + Drei** — 3D model rendering (lazy, only loads on tier 3)
 - **Tailwind CSS**
-- **Razorpay** — subscriptions + add-on payments
+- **Razorpay** — monthly Standard/Premium subscriptions with payment verification, signed webhooks and shared rate limits. [Activation guide](docs/subscription-setup.md). Restaurant bill payments use separate merchant credentials.
+- **Platform admin** — restricted `/admin` workspace for restaurants, membership billing, pricing versions, refunds, contact queries, audit history and service incidents. [Setup and operations](docs/platform-admin.md).
 
 ## Setup
 

@@ -48,7 +48,7 @@ async function categoryBelongsToRestaurant(supabase: any, restaurantId: string, 
 
 export async function POST(request: Request) {
   const unsafe = rejectUnsafeRequest(request); if (unsafe) return unsafe
-  const auth = await getOwnedRestaurant(); if ('error' in auth) return auth.error
+  const auth = await getOwnedRestaurant('digital_menu'); if ('error' in auth) return auth.error
   const body = (await readJsonBody(request) ?? {})
   const parsed = dishInput(body)
   if ('error' in parsed) return NextResponse.json({ error: parsed.error }, { status: 400 })
@@ -61,7 +61,7 @@ export async function POST(request: Request) {
 
 export async function PATCH(request: Request) {
   const unsafe = rejectUnsafeRequest(request); if (unsafe) return unsafe
-  const auth = await getOwnedRestaurant(); if ('error' in auth) return auth.error
+  const auth = await getOwnedRestaurant('digital_menu'); if ('error' in auth) return auth.error
   const body = (await readJsonBody(request) ?? {})
   if (!isUuid(body?.id)) return NextResponse.json({ error: 'Invalid dish.' }, { status: 400 })
   const parsed = dishInput(body, true)
@@ -76,7 +76,7 @@ export async function PATCH(request: Request) {
 
 export async function DELETE(request: Request) {
   const unsafe = rejectUnsafeRequest(request); if (unsafe) return unsafe
-  const auth = await getOwnedRestaurant(); if ('error' in auth) return auth.error
+  const auth = await getOwnedRestaurant('digital_menu'); if ('error' in auth) return auth.error
   const body = (await readJsonBody(request) ?? {})
   if (!isUuid(body?.id)) return NextResponse.json({ error: 'Invalid dish.' }, { status: 400 })
   const { data, error } = await auth.supabase.from('dishes').delete().eq('id', body.id).eq('restaurant_id', auth.restaurantId).select('id').maybeSingle()

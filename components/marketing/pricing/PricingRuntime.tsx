@@ -2,6 +2,8 @@
 
 import { useEffect } from 'react'
 import { initializePricing } from './pricing-behavior'
+import { initializePlanCheckout } from './plan-checkout'
+import './plan-checkout.css'
 
 export default function PricingRuntime() {
   useEffect(() => {
@@ -53,8 +55,12 @@ export default function PricingRuntime() {
       delete root.dataset.enhanced
     }
     try {
-      initializePricing(scope)
+      const checkout = initializePlanCheckout(content)
+      cleanups.push(checkout.dispose)
+      initializePricing({ ...scope, onPlanSelected: checkout.select })
       root.dataset.enhanced = 'true'
+      const requested = new URLSearchParams(window.location.search).get('plan')
+      if (requested === 'free' || requested === 'standard' || requested === 'premium') content.querySelector<HTMLButtonElement>('[data-choose="' + requested + '"]')?.click()
     } catch (error) { dispose(); throw error }
     return dispose
   }, [])

@@ -1,0 +1,14 @@
+#wiit-pricing-page .plan-checkout{margin:22px 0 14px;display:grid;gap:12px}
+#wiit-pricing-page .plan-checkout[hidden]{display:none}
+#wiit-pricing-page .checkout-terms{font:400 15px/1.65 var(--sans);color:#526982}
+#wiit-pricing-page .checkout-primary{width:100%}
+#wiit-pricing-page .checkout-primary:disabled{opacity:.65;cursor:wait}
+#wiit-pricing-page .checkout-status{font:400 15px/1.6 var(--sans);color:#385f8a;overflow-wrap:anywhere}
+#wiit-pricing-page .checkout-status:empty{display:none}
+#wiit-pricing-page .checkout-status[data-state=error]{color:#a33242}
+#wiit-pricing-page .plan-checkout .checkout-cancel{margin:0;padding:8px 0;min-height:44px;justify-self:start;background:none;border:0;color:inherit;font:500 15px/1.6 var(--sans);text-decoration:underline;text-underline-offset:4px}
+#wiit-pricing-page .plan-checkout~#dialog-demo-link{background:transparent;border-color:#cbd8e8;color:#28496c}
+html[data-theme=dark] #wiit-pricing-page .checkout-terms,
+html[data-theme=dark] #wiit-pricing-page .checkout-status{color:#bdd4f1}
+html[data-theme=dark] #wiit-pricing-page .checkout-status[data-state=error]{color:#ffbecb}
+html[data-theme=dark] #wiit-pricing-page .plan-checkout~#dialog-demo-link{background:transparent;border-color:#496588;color:#d4e5fc}

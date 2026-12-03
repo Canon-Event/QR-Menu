@@ -8,7 +8,7 @@ import { loadLoyaltyWallet, loyaltyError } from '@/lib/loyalty-server'
 
 export async function GET(request: Request) {
   try {
-    const auth = await getOwnedRestaurant(); if ('error' in auth) return auth.error
+    const auth = await getOwnedRestaurant('loyalty'); if ('error' in auth) return auth.error
     const code = new URL(request.url).searchParams.get('member')
     if (code !== null) {
       const cardCode = normalizeCardCode(code)
@@ -34,7 +34,7 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   const unsafe = rejectUnsafeRequest(request); if (unsafe) return unsafe
   try {
-    const auth = await getOwnedRestaurant(); if ('error' in auth) return auth.error
+    const auth = await getOwnedRestaurant('loyalty'); if ('error' in auth) return auth.error
     const throttled = await enforceRateLimit([
       { scope: 'loyalty-manage', subject: auth.restaurantId, limit: 120, window: 600 },
     ], 'Please wait a moment before trying again.')

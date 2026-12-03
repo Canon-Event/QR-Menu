@@ -87,9 +87,11 @@ const {document,setTimeout,clearTimeout,requestAnimationFrame,cancelAnimationFra
     const plans = {
         free: { heading: 'Start with Free.', price: '₹0 / month', description: 'No monthly subscription. A 2% fee applies to each order. Guests can choose dishes and quantities from ready-made menus, with a dashboard to track orders.', demo: '/#playground' },
         standard: { heading: 'Choose Standard.', price: '₹1,499 / month', description: 'Direct bookings, a browsable QR menu, dish photos and videos with limited media storage, staff details, roles and shifts. Billed monthly.', demo: '/#workspace-demo' },
-        premium: { heading: 'Choose Premium.', price: '₹7,999 for the first month', description: 'Setup is included in the first month. From month two: ₹4,599 per month. Includes everything in Standard, custom menu design, 3D dish views, full employee management, and analytics.', demo: '/#workspace-demo' },
+        premium: { heading: 'Choose Premium.', price: '₹4,599 for the first month', description: 'The first month includes ₹1,600 setup. From month two: ₹2,999 per month. Review the services included in Premium before choosing.', demo: '/#workspace-demo' },
         tip: { heading: 'Try it at one table first.', price: 'Start small. See it work.', description: 'Create your menu, place its QR code on one table, and try the order flow. Add it to more tables when you’re ready.', demo: '/#playground' }
     };
+    const content=document.body;
+    ['free','standard','premium'].forEach(key=>{if(content?.dataset[key+'Services'])plans[key].description=content.dataset[key+'Services'];});
     function showPlan(key) {
         const plan = plans[key];
         closeChef();
@@ -100,6 +102,7 @@ const {document,setTimeout,clearTimeout,requestAnimationFrame,cancelAnimationFra
         demoLink.href = plan.demo;
         demoLink.textContent = key === 'free' || key === 'tip' ? 'Try the menu demo' : 'Explore the workspace';
         dialog.showModal();
+        scope.onPlanSelected?.(key);
     }
     document.querySelectorAll('[data-choose]').forEach(button => scope.listen(button, 'click', () => showPlan(button.dataset.choose)));
     scope.listen(document.getElementById('open-tip'), 'click', () => showPlan('tip'));

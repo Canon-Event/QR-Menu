@@ -10,6 +10,7 @@ import MenuDocument from '@/components/menu/MenuDocument'
 import BasicMenu from '@/components/menu/BasicMenu'
 import CustomerRewards from '@/components/loyalty/CustomerRewards'
 import type { LoyaltyProgram } from '@/lib/loyalty'
+import { getServiceAccess } from '@/lib/service-access'
 
 interface Props {
   params: Promise<{ slug: string }>
@@ -26,6 +27,9 @@ async function getMenuData(slug: string): Promise<MenuData | null> {
     .single()
 
   if (!restaurant) return null
+  const access=await getServiceAccess(restaurant.id)
+  if(!access.enabled||!access.features.digital_menu)return null
+  if(!access.features.orders)restaurant.menu_mode='view_only'
 
   const [{ data: categories }, { data: dishes }, { data: addons }] =
     await Promise.all([
@@ -49,7 +53,7 @@ async function getMenuData(slug: string): Promise<MenuData | null> {
   return {
     restaurant,
     categories: categories ?? [],
-    dishes: dishes ?? [],
+    dishes: (dishes ?? []).map(d=>({...d,image_url:access.features.photos?d.image_url:null,video_url:access.features.videos?d.video_url:null,model_url:access.features.models_3d?d.model_url:null})),
     addons: (addons ?? []).map((a) => a.addon_key),
   }
 }

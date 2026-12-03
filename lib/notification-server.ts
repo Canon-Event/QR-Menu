@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { createSupabaseServerClient } from '@/lib/supabase-server'
 import { enforceRateLimit } from '@/lib/rate-limit-server'
 import { UUID } from '@/lib/pos'
+import { requireService } from '@/lib/service-access'
 
 export const notificationHeaders = { 'Cache-Control': 'no-store, private', 'Referrer-Policy': 'no-referrer', 'X-Robots-Tag': 'noindex, nofollow' }
 export function notificationError(error: { code?: string } | null) {
@@ -18,6 +19,7 @@ export async function notificationAuth(request: Request, requireRestaurant = tru
   if (throttled) return { error: throttled }
   const restaurantId = new URL(request.url).searchParams.get('restaurant') || ''
   if (requireRestaurant && !UUID.test(restaurantId)) return { error: NextResponse.json({ error: 'Choose a restaurant.' }, { status: 400, headers: notificationHeaders }) }
+  if(requireRestaurant){const denied=await requireService(restaurantId,'notifications');if(denied)return {error:denied}}
   return { client, user, restaurantId }
 }
 export function notificationCursor(value: string | null) { return value === null || (/^\d{1,18}$/.test(value) && BigInt(value) <= BigInt('9223372036854775807')) }

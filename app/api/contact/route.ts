@@ -3,6 +3,7 @@ import { enforceRateLimit, ipRateRule } from '@/lib/rate-limit-server'
 import { rejectUnsafeRequest } from '@/lib/menu-api'
 import { readJsonBody } from '@/lib/request-security'
 import { NextResponse } from 'next/server'
+import { recordPlatformEvent } from '@/lib/platform-events'
 
 function escapeHtml(value: string) {
   return value.replace(/[&<>'\"]/g, character => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '\"': '&quot;' }[character] || character))
@@ -71,6 +72,7 @@ export async function POST(request: Request) {
   const { error } = await supabaseAdmin().from('contact_messages').insert({ name, email, phone: phone || null, subject, message, ip_address: ip })
   if (error) return NextResponse.json({ error: 'We could not send your message. Please try again.' }, { status: 500 })
   const notification = await sendBrevoNotification({ name, email, phone, subject, message })
+  await recordPlatformEvent('email',notification.sent?'contact_notification_sent':'contact_notification_failed',notification.sent?'info':'warning')
   if (!notification.sent) console.error(`Brevo contact notification was not sent: ${notification.reason}`)
   return NextResponse.json({ ok: true, notificationSent: notification.sent })
 }
