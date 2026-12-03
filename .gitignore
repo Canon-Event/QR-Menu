@@ -1,18 +1,71 @@
+# Dependencies and generated build/runtime files
 node_modules/
 .pnpm-store/
-artifacts/notifications-qa/
-.next/
-.next-dev/
-out/
+/.next/
+/.next-dev/
+/out/
+*.tsbuildinfo
+/public/menu-ocr/paddle-0.4.2/
+
+# Local environment files (keep .env.local.example versioned)
 .env
 .env.local
 .env.*.local
-npm-debug.log*
-artifacts/menu-qa/
-artifacts/loyalty-qa/
-artifacts/pos-qa/
-artifacts/service-shift-qa/
-artifacts/table-access-qa/
-artifacts/dashboard-qa/
-artifacts/ai-menu-qa/
-public/menu-ocr/paddle-0.4.2/
+
+# Resumes, HTML mockups, design references, browser profiles and QA screenshots
+/artifacts/
+/mockups/
+/screenshots/
+/exports/
+.taste-skill/
+
+# Local helpers that depend on the ignored HTML mockups
+/scripts/sync-contact-html.cjs
+/scripts/sync-home-html.cjs
+/scripts/sync-pricing-html.cjs
+/tests/marketing-contact-browser-qa.cjs
+/tests/marketing-home-browser-qa.cjs
+/tests/marketing-home-color-qa.cjs
+/tests/marketing-pricing-browser-qa.cjs
+
+# Unused reference artwork; live site images, icons, mascots and fonts stay versioned
+/public/assets/reference-mockup.png
+/public/assets/color-palette.png
+/public/assets/images/hero-reference.webp
+/public/assets/images/trust-row-reference.webp
+/public/templates/green-bistro/reference-cover.png
+
+# Source asset archives and generated documentation exports
+*.zip
+/docs/*.docx
+/docs/*.pdf
+/docs/*.html
+
+# Generated reports, logs and temporary files
+/audit-before.json
+*.log
+/coverage/
+/.nyc_output/
+/playwright-report/
+/test-results/
+/blob-report/
+/.cache/
+/tmp/
+/temp/
+*.tmp
+*.bak
+*.swp
+*.swo
+*~
+
+# Local editor and operating-system files
+/.vscode/
+/.idea/
+.DS_Store
+Thumbs.db
+Desktop.ini
+artifacts\dashboard-hydrilla-v1
+artifacts\home-open-design-v1
+artifacts\live-contact-qa
+artifacts\live-home-qa
+artifacts\live-pricing-qa

@@ -13,6 +13,7 @@ async function posDatabase() {
   for (const file of ['supabase/schema.sql', 'supabase/phase-9-analytics-orders.sql', 'supabase/phase-order-reliability.sql', 'supabase/phase-pos.sql', 'supabase/phase-reporting.sql']) await db.exec(fs.readFileSync(file, 'utf8'))
   await db.exec(fs.readFileSync('supabase/phase-pos.sql', 'utf8'))
   await db.exec(fs.readFileSync('supabase/phase-staff-permissions.sql', 'utf8'))
+  await db.exec(fs.readFileSync('supabase/phase-rate-limiting.sql', 'utf8'))
   await db.exec(fs.readFileSync('supabase/phase-table-access.sql', 'utf8'))
   await db.exec(fs.readFileSync('supabase/phase-notifications.sql', 'utf8'))
   await db.exec('grant select on public.restaurants,public.dishes,public.orders,public.order_items to authenticated;')

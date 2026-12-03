@@ -1,16 +1,20 @@
 import { NextResponse } from 'next/server'
 import { rejectUnsafeRequest } from '@/lib/menu-api'
-import { createRateLimiter, clientIp, readJsonBody } from '@/lib/request-security'
+import { readJsonBody } from '@/lib/request-security'
+import { enforceRateLimit, ipRateRule } from '@/lib/rate-limit-server'
 import { UUID } from '@/lib/pos'
 import { merchantFor, provider, verifySignature, capturedPayment } from '@/lib/pos-payments'
 import { gateway, posError } from '@/lib/pos-server'
 
-const limited = createRateLimiter(60)
 export async function POST(request: Request) {
   const unsafe = rejectUnsafeRequest(request); if (unsafe) return unsafe
-  if (limited(clientIp(request))) return NextResponse.json({ error: 'Please wait before checking this payment again.' }, { status: 429 })
   const body = await readJsonBody(request)
-  if (!UUID.test(body?.token || '') || !UUID.test(body?.checkoutId || '') || !/^pay_[A-Za-z0-9]+$/.test(body?.paymentId || '')) return NextResponse.json({ error: 'Invalid payment reference.' }, { status: 400 })
+  if (typeof body?.token !== 'string' || !UUID.test(body.token) || !UUID.test(body.checkoutId || '') || !/^pay_[A-Za-z0-9]+$/.test(body.paymentId || '')) return NextResponse.json({ error: 'Invalid payment reference.' }, { status: 400 })
+  const throttled = await enforceRateLimit([
+    ipRateRule('payment-verify', request, 240),
+    { scope: 'payment-verify:token', subject: body.token.toLowerCase(), limit: 60, window: 600 },
+  ], 'Please wait before checking this payment again.')
+  if (throttled) return throttled
   const [lookup, attempt] = await Promise.all([gateway('lookup', { token: body!.token }), gateway('checkout_get', { checkout_id: body!.checkoutId })])
   if (lookup.error || attempt.error || lookup.data.id !== attempt.data.bill_id) return NextResponse.json({ error: 'Payment reference not found.' }, { status: 404 })
   const account = merchantFor(lookup.data.restaurant_id), checkout = attempt.data

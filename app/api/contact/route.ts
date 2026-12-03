@@ -1,9 +1,8 @@
-import { createRateLimiter, clientIp } from '@/lib/request-security'
+import { trustedClientIp } from '@/lib/table-access-server'
+import { enforceRateLimit, ipRateRule } from '@/lib/rate-limit-server'
 import { rejectUnsafeRequest } from '@/lib/menu-api'
 import { readJsonBody } from '@/lib/request-security'
 import { NextResponse } from 'next/server'
-
-const rateLimited = createRateLimiter(5)
 
 function escapeHtml(value: string) {
   return value.replace(/[&<>'\"]/g, character => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '\"': '&quot;' }[character] || character))
@@ -42,9 +41,9 @@ async function sendBrevoNotification(details: { name: string; email: string; pho
 
 export async function POST(request: Request) {
   const unsafe = rejectUnsafeRequest(request); if (unsafe) return unsafe
-  if (rateLimited(clientIp(request))) return NextResponse.json({ error: 'Too many requests. Please try again later.' }, { status: 429 })
-
-  const ip = clientIp(request)
+  const throttled = await enforceRateLimit([ipRateRule('contact', request, 5)])
+  if (throttled) return throttled
+  const ip = trustedClientIp(request)
 
   let body: Record<string, unknown>
   try {

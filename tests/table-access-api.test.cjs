@@ -45,10 +45,12 @@ test('real HTTP handlers bind approval to an HttpOnly browser cookie, reject byp
   const attacker=await f.runAs(null,()=>f.api.tableGuest.POST(f.request('/api/public/table-access',body)));assert.equal(attacker.status,409);assert.equal(attacker.headers.get('set-cookie'),null)
   const second=await f.runAs(null,()=>f.api.tableGuest.POST(f.request('/api/public/table-access',{...body,nonce:randomUUID()})));assert.equal((await second.json()).state,'pending')
   const ip=access.tableIpHash(f.request('/api/public/table-access?slug=green-bistro',undefined,'GET'))
-  await h.db.exec('reset role');await h.db.query("update table_access_limits set count=2400,reset_at=now()+interval '1 minute' where key=$1",['guest-http:'+ip])
+  await h.db.exec('reset role');await h.db.query(`update request_rate_limits
+    set current_count=2400, previous_count=0, bucket=floor(extract(epoch from clock_timestamp())/60)::bigint
+    where key=$1`,['guest-http:'+ip])
   const limited=await f.runAs(null,()=>f.api.tableGuest.GET(f.request('/api/public/table-access?slug=green-bistro',undefined,'GET',{cookie,'x-forwarded-for':'203.0.113.5'})))
   assert.equal(limited.status,429);assert.ok(Number(limited.headers.get('retry-after'))>0)
-  await h.db.exec('reset role');assert.ok((await h.db.query('select count from table_access_limits where key=$1',['guest-http:'+ip])).rows[0].count>2400)
+  await h.db.exec('reset role');assert.equal((await h.db.query('select current_count from request_rate_limits where key=$1',['guest-http:'+ip])).rows[0].current_count,2400)
   await callStaff('revoke',{session_id:data.reference})
   assert.equal((await f.runAs(null,()=>f.api.publicOrders.POST(f.request('/api/public/orders',{...order,idempotencyKey:randomUUID()},'POST',{cookie})))).status,403)
   await h.as(h.owner);const existing=(await h.ownerAction('state')).orders;assert.equal(existing.length,1)

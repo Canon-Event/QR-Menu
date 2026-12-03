@@ -9,6 +9,7 @@ const security = loadTypeScript('lib/request-security.ts')
 const { rejectUnsafeRequest } = loadTypeScript('lib/menu-api.ts')
 const { isUuid } = loadTypeScript('lib/menu-validation.ts')
 const restaurantId = randomUUID()
+const rateLimit = { enforceRateLimit: async () => null, ipRateRule: () => ({}) }
 const request = (body, headers = {}) => new Request('https://menu.test/api/loyalty/manage', { method: 'POST', headers: { 'Content-Type': 'application/json', ...headers }, body: JSON.stringify(body) })
 
 function route(file, dependencies, env = { LOYALTY_PHONE_AUTH_ENABLED: 'true' }) {
@@ -25,6 +26,7 @@ function manage(auth, env) {
   return route('app/api/loyalty/manage/route.ts', {
     '@/lib/menu-api': { rejectUnsafeRequest, getOwnedRestaurant: async () => auth },
     '@/lib/request-security': security,
+    '@/lib/rate-limit-server': rateLimit,
     '@/lib/menu-validation': { isUuid },
     '@/lib/loyalty': loyalty,
     '@/lib/loyalty-server': { loyaltyError: () => Response.json({ error: 'Blocked' }, { status: 409 }) },
@@ -64,6 +66,7 @@ test('phone verification uses Supabase verification; wrong codes do not sign in'
   }
   const handler = route('app/api/loyalty/auth/route.ts', {
     '@/lib/menu-api': { rejectUnsafeRequest }, '@/lib/request-security': security,
+    '@/lib/rate-limit-server': rateLimit,
     '@/lib/loyalty': loyalty, '@/lib/loyalty-server': { createLoyaltyClient: async () => client },
   })
   const base = { phone: '9876543210', slug: 'green-bistro' }
@@ -76,6 +79,7 @@ test('phone verification uses Supabase verification; wrong codes do not sign in'
 test('customer membership cannot be created by supplying an unverified phone in a request', async () => {
   const handler = route('app/api/loyalty/card/route.ts', {
     '@/lib/menu-api': { rejectUnsafeRequest }, '@/lib/request-security': security,
+    '@/lib/rate-limit-server': rateLimit,
     '@/lib/loyalty-server': { createLoyaltyClient: async () => ({ auth: { getUser: async () => ({ data: { user: null } }) } }) },
   })
   const response = await handler.POST(request({ name: 'Guest', slug: 'green-bistro', phone: '+919876543210', verified: true, customerId: randomUUID() }))

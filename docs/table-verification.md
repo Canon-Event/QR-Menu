@@ -10,9 +10,9 @@ For an existing POS installation, apply these in order:
 
 1. The updated `supabase/phase-order-reliability.sql` (adds the guarded engine signature).
 2. `supabase/phase-staff-permissions.sql` (restores staff authorization after the reliability migration).
-3. `supabase/phase-table-access.sql` last. Its transaction refuses to install without the updated engine.
+3. `supabase/phase-rate-limiting.sql` (the shared limiter), then `supabase/phase-table-access.sql`.
 
-For a fresh installation, the full order is base schema, phase-9 orders, order reliability, POS, reporting, staff permissions, then table access. Do not re-run the base schema against an existing database. Re-running reliability alone fails closed for verified outlets; always finish by re-running staff permissions and table access.
+For a fresh installation, the full order is base schema, phase-9 orders, order reliability, POS, reporting, staff permissions, rate limiting, then table access. Do not re-run the base schema against an existing database. Re-running reliability alone fails closed for verified outlets; always finish by re-running staff permissions and table access.
 
 Deploy the updated application. Enable phone ordering, create tables in **Billing & POS → Tables**, then open **Dashboard → Table verification**. Download and print each table’s QR, enable **Require waiter approval for phone orders**, and seat guests by opening a table visit. Waiters find the approval panel under **Staff workspace → Orders**. Kitchen accounts cannot access it; owners alone can change the setting.
 
@@ -24,7 +24,7 @@ Approved orders automatically attach to the verified visit and use stored menu p
 
 The four digits are an authenticated staff lookup, not a customer login credential. The actual proof is a 256-bit server-derived token in an HttpOnly, Secure-on-HTTPS, SameSite=Lax cookie scoped to `/api/public`. Only its SHA-256 hash is stored. Approval is bound to that session, restaurant, QR table and exact open visit. A bootstrap nonce cannot recover an already approved cookie from another browser. Neither an `approved` JSON flag nor a code/session ID in a public order body grants access.
 
-Shared PostgreSQL counters enforce these fixed-window defaults across application replicas:
+PostgreSQL enforces these limits across application replicas. Traffic budgets use a sliding-window counter. Incorrect code attempts use an exact rolling log and cooldown.
 
 | Scope | Budget |
 |---|---|
@@ -35,13 +35,13 @@ Shared PostgreSQL counters enforce these fixed-window defaults across applicatio
 | Pending requests per restaurant | 500 live requests |
 | Staff access requests per account | 120/minute |
 | Staff code searches per account/outlet | 60/minute |
-| Incorrect code lookups/approvals per account/outlet | Eight misses per five minutes; the next miss locks searches until reset |
+| Incorrect code lookups/approvals per account/outlet | Eight misses in the last five minutes; the next miss starts a five-minute cooldown |
 | Public order attempts per IP | 300/minute, plus local burst protection |
 | Verified order attempts per phone | Six/minute and 30/hour, including failed order writes |
 | New orders per table visit | 20/minute |
 | Approved phones per table visit | 40 |
 
-Rate errors return HTTP 429 and `Retry-After`; guest/staff screens respect the cooldown. Database rate counters commit even when order creation rolls back. The order, item, kitchen ticket, visit link and phone association commit together or not at all. Expired rate rows are pruned in bounded batches after a day; expired never-approved session rows are pruned after their code reservation plus a day. Financial/approved audit links are preserved.
+Rate errors return HTTP 429 and `Retry-After`; guest/staff screens respect the cooldown. The IP and phone attempt budgets commit even when order creation rolls back. The order, item, kitchen ticket, visit link and phone association commit together or not at all. The shared rate-limit RPC prunes expired rate rows in small batches. Expired never-approved session rows are pruned after their code reservation plus a day. Financial/approved audit links are preserved.
 
 IP addresses are HMAC-hashed; raw addresses are not stored by this feature. Vercel’s trusted forwarded header is used on Vercel. On other hosts, `TABLE_ACCESS_TRUSTED_IP_HEADER` may be set only behind a proxy that strips and overwrites that header; otherwise requests use a shared `unknown` bucket. A separate `TABLE_ACCESS_HASH_SECRET` can be configured; the server service-role secret is the default. Never use a `NEXT_PUBLIC_` variable for either secret. See [Vercel request headers](https://vercel.com/docs/headers/request-headers).
 

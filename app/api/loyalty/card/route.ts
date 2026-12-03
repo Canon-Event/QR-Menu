@@ -1,9 +1,9 @@
 import { NextResponse } from 'next/server'
 import { createLoyaltyClient, loadLoyaltyWallet, loyaltyError } from '@/lib/loyalty-server'
 import { rejectUnsafeRequest } from '@/lib/menu-api'
-import { readJsonBody, clientIp, createRateLimiter } from '@/lib/request-security'
+import { readJsonBody } from '@/lib/request-security'
+import { enforceRateLimit, ipRateRule } from '@/lib/rate-limit-server'
 
-const limited = createRateLimiter(30)
 export async function GET(request: Request) {
   const slug = new URL(request.url).searchParams.get('slug') || ''
   if (!/^[a-z0-9-]{3,50}$/.test(slug)) return NextResponse.json({ error: 'Invalid restaurant.' }, { status: 400 })
@@ -24,7 +24,8 @@ export async function GET(request: Request) {
 
 export async function POST(request: Request) {
   const unsafe = rejectUnsafeRequest(request); if (unsafe) return unsafe
-  if (limited(clientIp(request))) return NextResponse.json({ error: 'Please try again later.' }, { status: 429 })
+  const throttled = await enforceRateLimit([ipRateRule('loyalty-card', request, 30)], 'Please try again later.')
+  if (throttled) return throttled
   const body = await readJsonBody(request)
   if (!body || typeof body.name !== 'string' || body.name.trim().length < 2 || body.name.trim().length > 60 || !/^[a-z0-9-]{3,50}$/.test(body.slug || '')) return NextResponse.json({ error: 'Enter your name to join rewards.' }, { status: 400 })
   try {

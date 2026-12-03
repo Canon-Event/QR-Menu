@@ -1,11 +1,11 @@
 import { NextResponse } from 'next/server'
 import { getOwnedRestaurant, rejectUnsafeRequest } from '@/lib/menu-api'
-import { readJsonBody, createRateLimiter } from '@/lib/request-security'
+import { readJsonBody } from '@/lib/request-security'
+import { enforceRateLimit } from '@/lib/rate-limit-server'
 import { isUuid } from '@/lib/menu-validation'
 import { normalizeCardCode, parseLoyaltyProgram } from '@/lib/loyalty'
 import { loadLoyaltyWallet, loyaltyError } from '@/lib/loyalty-server'
 
-const limited = createRateLimiter(120)
 export async function GET(request: Request) {
   try {
     const auth = await getOwnedRestaurant(); if ('error' in auth) return auth.error
@@ -35,7 +35,10 @@ export async function POST(request: Request) {
   const unsafe = rejectUnsafeRequest(request); if (unsafe) return unsafe
   try {
     const auth = await getOwnedRestaurant(); if ('error' in auth) return auth.error
-    if (limited(auth.restaurantId)) return NextResponse.json({ error: 'Please wait a moment before trying again.' }, { status: 429 })
+    const throttled = await enforceRateLimit([
+      { scope: 'loyalty-manage', subject: auth.restaurantId, limit: 120, window: 600 },
+    ], 'Please wait a moment before trying again.')
+    if (throttled) return throttled
     const body = await readJsonBody(request)
     if (!body) return NextResponse.json({ error: 'Invalid request.' }, { status: 400 })
     if (body.action === 'save') {

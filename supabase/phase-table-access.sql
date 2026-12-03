@@ -1,8 +1,15 @@
 -- Apply after the UPDATED phase-order-reliability.sql, POS, reporting and staff
--- permissions migrations. Re-run this file last. Safe to re-run; opt-in only.
+-- permissions migrations and phase-rate-limiting.sql. Safe to re-run; opt-in only.
 begin;
 do $$ begin
  if to_regprocedure('public.orders_submit_internal(text,uuid,text,text,text,jsonb,boolean,uuid)') is null then raise exception 'Apply the updated order reliability migration first.'; end if;
+ if to_regprocedure('public.request_rate_take(text,integer,integer,integer,boolean)') is null then raise exception 'Apply phase-rate-limiting.sql first.'; end if;
+ if to_regclass('public.table_access_limits') is not null then
+  insert into public.request_rate_limits(key,blocked_until,expires_at)
+   select key,reset_at,reset_at from public.table_access_limits
+   where key like 'staff-miss:%' and count>8 and reset_at>clock_timestamp()
+   on conflict do nothing;
+ end if;
 end $$;
 alter table public.restaurants add column if not exists table_verification_required boolean not null default false;
 alter table public.pos_tables add column if not exists scan_token uuid not null default gen_random_uuid();
@@ -23,32 +30,22 @@ create index if not exists table_guest_pending on public.table_guest_sessions(re
 create table if not exists public.table_guest_orders (
  order_id uuid primary key references public.orders(id), session_id uuid not null references public.table_guest_sessions(id)
 );
-create table if not exists public.table_access_limits (
- key text primary key check(length(key)<=240), count integer not null, reset_at timestamptz not null
-);
-create index if not exists table_access_limit_expiry on public.table_access_limits(reset_at);
 create table if not exists public.table_access_events (
  id uuid primary key default gen_random_uuid(), restaurant_id uuid not null references public.restaurants(id),
  actor_id uuid, session_id uuid references public.table_guest_sessions(id), action text not null, created_at timestamptz not null default now()
 );
 do $$ declare t text; begin
- foreach t in array array['table_guest_sessions','table_guest_orders','table_access_limits','table_access_events'] loop
+ foreach t in array array['table_guest_sessions','table_guest_orders','table_access_events'] loop
   execute format('alter table public.%I enable row level security',t);
   execute format('revoke all on public.%I from anon,authenticated',t);
   execute format('grant all on public.%I to service_role',t);
  end loop;
 end $$;
 
--- Atomic fixed-window budgets, shared by every application replica. A denied
--- attempt returns a value rather than raising, so failed attempts remain counted.
+-- Shared counter. Returning a denial lets the outer transaction commit budgets.
 create or replace function public.table_access_take(k text,n integer,w integer) returns integer language plpgsql security definer set search_path='' as $$
-declare entry public.table_access_limits; checked_at timestamptz:=clock_timestamp();
 begin
- delete from public.table_access_limits where key in (select key from public.table_access_limits where reset_at<checked_at-interval '1 day' limit 100);
- insert into public.table_access_limits(key,count,reset_at) values(k,1,checked_at+make_interval(secs=>w))
- on conflict(key) do update set count=case when table_access_limits.reset_at<=checked_at then 1 else least(table_access_limits.count+1,n+1) end,
- reset_at=case when table_access_limits.reset_at<=checked_at then checked_at+make_interval(secs=>w) else table_access_limits.reset_at end returning * into entry;
- return case when entry.count<=n then 0 else greatest(1,ceil(extract(epoch from entry.reset_at-checked_at))::integer) end;
+ return public.request_rate_take(k,n,w);
 end $$;
 create or replace function public.table_access_error(message text,status integer,retry integer default 0) returns jsonb language sql immutable as $$
  select jsonb_build_object('error',message,'http_status',status,'retry_after',retry)
@@ -145,12 +142,13 @@ begin
   retry:=public.table_access_take('staff-find:'||r::text||auth.uid()::text,60,60);
   if retry>0 then return public.table_access_error('Too many code lookups. Try again shortly.',429,retry); end if;
   -- Check the failure budget without clearing it on successful lookups.
-  if exists(select 1 from public.table_access_limits where key='staff-miss:'||r::text||auth.uid()::text and count>8 and reset_at>clock_timestamp()) then
-   return public.table_access_error('Too many incorrect codes. Try again in a few minutes.',429,300);
+  retry:=public.request_rate_take('staff-miss:'||r::text||auth.uid()::text,8,300,300,false);
+  if retry>0 then
+   return public.table_access_error('Too many incorrect codes. Try again in a few minutes.',429,retry);
   end if;
   select * into s from public.table_guest_sessions where restaurant_id=r and code=p_data->>'code' and state in ('pending','approved') and code_expires_at>now();
   if not found or (p_action='approve' and (s.id is distinct from (p_data->>'session_id')::uuid)) then
-   retry:=public.table_access_take('staff-miss:'||r::text||auth.uid()::text,8,300);
+   retry:=public.request_rate_take('staff-miss:'||r::text||auth.uid()::text,8,300,300);
    return public.table_access_error(case when retry>0 then 'Too many incorrect codes. Try again in a few minutes.' else 'Code unavailable. Check the code shown on the guest phone.' end,case when retry>0 then 429 else 404 end,retry);
   end if;
   select * into v from public.pos_visits where table_id=s.table_id and restaurant_id=r and closed_at is null;

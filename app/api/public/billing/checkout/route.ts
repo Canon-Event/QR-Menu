@@ -1,16 +1,20 @@
 import { NextResponse } from 'next/server'
 import { rejectUnsafeRequest } from '@/lib/menu-api'
-import { createRateLimiter, clientIp, readJsonBody } from '@/lib/request-security'
+import { readJsonBody } from '@/lib/request-security'
+import { enforceRateLimit, ipRateRule } from '@/lib/rate-limit-server'
 import { UUID } from '@/lib/pos'
 import { merchantFor, provider, ProviderError } from '@/lib/pos-payments'
 import { gateway, posError } from '@/lib/pos-server'
 
-const limited = createRateLimiter(30)
 export async function POST(request: Request) {
   const unsafe = rejectUnsafeRequest(request); if (unsafe) return unsafe
-  if (limited(clientIp(request))) return NextResponse.json({ error: 'Too many payment attempts. Try again shortly.' }, { status: 429 })
   const body = await readJsonBody(request)
-  if (!UUID.test(body?.token || '') || !UUID.test(body?.request_key || '')) return NextResponse.json({ error: 'Invalid payment request.' }, { status: 400 })
+  if (typeof body?.token !== 'string' || !UUID.test(body.token) || !UUID.test(body.request_key || '')) return NextResponse.json({ error: 'Invalid payment request.' }, { status: 400 })
+  const throttled = await enforceRateLimit([
+    ipRateRule('checkout', request, 120),
+    { scope: 'checkout:token', subject: body.token.toLowerCase(), limit: 30, window: 600 },
+  ], 'Too many payment attempts. Try again shortly.')
+  if (throttled) return throttled
   const lookup = await gateway('lookup', { token: body!.token })
   if (lookup.error) return NextResponse.json({ error: 'Bill not found.' }, { status: 404 })
   const account = merchantFor(lookup.data.restaurant_id)

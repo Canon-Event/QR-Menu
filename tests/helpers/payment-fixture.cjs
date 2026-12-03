@@ -47,7 +47,7 @@ async function paymentFixture(h) {
   const overrides={
     '@/lib/supabase':{supabaseAdmin:()=>({rpc:async(name,args)=>{
       try{
-        if(['orders_submit','orders_submit_table','table_access_guest'].includes(name)) {
+        if(['orders_submit','orders_submit_table','table_access_guest','request_rate_apply'].includes(name)) {
           await h.as(null,'service_role');const values=Object.values(args).map(v=>typeof v==='object'&&v!==null?JSON.stringify(v):v)
           return {data:(await h.db.query(`select ${name}(${Object.keys(args).map((k,i)=>`${k} => $${i+1}`).join(',')}) result`,values)).rows[0].result,error:null}
         }

@@ -5,7 +5,7 @@ This module was implemented independently. It uses the existing Next.js, Supabas
 ## Activate locally, then in your deployment
 
 1. Apply `supabase/schema.sql` and `supabase/phase-9-analytics-orders.sql` if they are not already installed. For an existing database, do not re-run the base schema.
-2. Apply these incremental migrations in order: `supabase/phase-order-reliability.sql`, `supabase/phase-pos.sql`, `supabase/phase-reporting.sql`, `supabase/phase-staff-permissions.sql`, then `supabase/phase-table-access.sql`. They are repeatable; staff permissions and table access must follow the updated reliability migration because they extend its authorization helpers. Billing and guest verification start disabled for every restaurant.
+2. Apply these incremental migrations in order: `supabase/phase-order-reliability.sql`, `supabase/phase-pos.sql`, `supabase/phase-reporting.sql`, `supabase/phase-staff-permissions.sql`, `supabase/phase-rate-limiting.sql`, then `supabase/phase-table-access.sql`. They are repeatable; staff permissions and table access must follow the updated reliability migration because they extend its authorization helpers. Billing and guest verification start disabled for every restaurant.
 3. Open **Dashboard → Billing & POS → Settings**. Enter the outlet's legal name, full address, state code, registration status and service code. Confirm the correct classification with the restaurant's accountant, then enable billing. Kitchen tickets are a separate opt-in checkbox.
 4. Test an invoice, cash purchase, refund, table visit and kitchen ticket before enabling the module for day-to-day use.
 
@@ -49,7 +49,7 @@ An unconnected merchant account leaves online checkout unavailable. Owners, mana
 
 Refunds reserve the refundable amount transactionally. A timed-out money-moving request is not blindly posted again; subsequent attempts look for the original provider refund or await its webhook. If a provider request remains uncertain, reconcile its checkout/refund reference in the merchant dashboard before taking further action. Checkout retries recover lost order responses by querying the unique receipt and matching its notes, amount and currency. An unresolved result stays reserved. Definitively rejected requests can be retried as new requests; ambiguous timeouts/conflicts/rate limits stay pending.
 
-Payment references and opaque bill URLs are bearer access links. Share them with the intended customer; anyone holding the receipt URL can view that receipt. In production, use HTTPS and a shared deployment/edge rate limit in addition to the local request limits.
+Payment references and opaque bill URLs are bearer access links. Share them with the intended customer; anyone holding the receipt URL can view that receipt. Checkout and verification limit requests by IP and bill token through the shared PostgreSQL limiter. In production, use HTTPS and configure hosting-level limits for traffic that should be blocked before reaching the app.
 
 Provider references: [checkout and capture](https://razorpay.com/docs/payments/payment-gateway/web-integration/standard/integration-steps/), [webhook signatures and retries](https://razorpay.com/docs/webhooks/validate-test/).
 

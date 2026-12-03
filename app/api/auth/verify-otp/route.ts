@@ -1,16 +1,20 @@
 import { NextResponse } from 'next/server'
-import { clientIp, createRateLimiter, readJsonBody } from '@/lib/request-security'
+import { readJsonBody } from '@/lib/request-security'
+import { enforceRateLimit, ipRateRule } from '@/lib/rate-limit-server'
 import { createSupabaseServerClient } from '@/lib/supabase-server'
 
-const limited = createRateLimiter(10)
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 export async function POST(request: Request) {
-  if (limited(clientIp(request))) return NextResponse.json({ error: 'Unable to verify this code right now.' }, { status: 429 })
   const body = await readJsonBody(request)
   const email = typeof body?.email === 'string' ? body.email.trim().toLowerCase() : ''
   const token = typeof body?.token === 'string' ? body.token.trim() : ''
   if (!email || email.length > 254 || !emailPattern.test(email) || !/^\d{6,8}$/.test(token)) return NextResponse.json({ error: 'Unable to verify this code.' }, { status: 400 })
+  const throttled = await enforceRateLimit([
+    ipRateRule('email-otp-verify', request, 60),
+    { scope: 'email-otp-verify:recipient', subject: email, limit: 10, window: 600, cooldown: 60 },
+  ], 'Unable to verify this code right now.')
+  if (throttled) return throttled
 
   try {
     const supabase = await createSupabaseServerClient()

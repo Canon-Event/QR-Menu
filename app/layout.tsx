@@ -41,7 +41,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${manrope.variable} ${dmSerif.variable} ${playfair.variable} ${cinzel.variable} ${cormorant.variable} ${poppins.variable} ${greatVibes.variable} ${kalam.variable} ${patrickHand.variable} ${bodoniModa.variable}`}>
+    <html lang="en" suppressHydrationWarning className={`${manrope.variable} ${dmSerif.variable} ${playfair.variable} ${cinzel.variable} ${cormorant.variable} ${poppins.variable} ${greatVibes.variable} ${kalam.variable} ${patrickHand.variable} ${bodoniModa.variable}`}>
       <body className="font-sans bg-cream text-ink antialiased">{children}</body>
     </html>
   )

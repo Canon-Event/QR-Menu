@@ -73,6 +73,7 @@ test('checkout creates provider orders from stored invoice amounts and ignores c
   const calls = [], external = []
   const api = load('app/api/public/billing/checkout/route.ts', {
     '@/lib/menu-api': { rejectUnsafeRequest: () => null },
+    '@/lib/rate-limit-server': { enforceRateLimit: async () => null, ipRateRule: () => ({}) },
     '@/lib/pos-payments': { ...payments, merchantFor: () => account, provider: async (a, p, body) => { external.push(body); return { id: 'order_created', amount: 11800, currency: 'INR' } } },
     '@/lib/pos-server': { gateway: async (action, data) => { calls.push({ action, data }); return { data: action === 'lookup' ? { restaurant_id: restaurant, seller: { legal_name: 'Cafe' } } : action === 'checkout' ? { id: checkoutId, fresh: true, amount_paise: 11800 } : {} } }, posError: () => Response.json({}, { status: 409 }) },
   })
@@ -85,6 +86,7 @@ test('browser success callbacks are only hints: signature and server-fetched cap
   let fetched = 0, applied = 0, captured = false
   const api = load('app/api/public/billing/verify/route.ts', {
     '@/lib/menu-api': { rejectUnsafeRequest: () => null },
+    '@/lib/rate-limit-server': { enforceRateLimit: async () => null, ipRateRule: () => ({}) },
     '@/lib/pos-payments': { ...payments, merchantFor: () => account, provider: async () => { fetched++; return { id: 'pay_test', captured, status: captured ? 'captured' : 'authorized', amount: 11800, currency: 'INR', order_id: 'order_test' } } },
     '@/lib/pos-server': { gateway: async action => action === 'lookup' ? { data: { id: billId, restaurant_id: restaurant } } : action === 'checkout_get' ? { data: { bill_id: billId, amount_paise: 11800, provider_order_id: 'order_test', account_key_id: account.keyId } } : (applied++, { data: {} }), posError: () => Response.json({}, { status: 409 }) },
   })

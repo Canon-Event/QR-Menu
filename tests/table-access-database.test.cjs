@@ -5,6 +5,11 @@ const hash = () => randomBytes(32).toString('hex')
 
 test('table approval: isolation, session proof, expiry, concurrency, budgets, order atomicity and closing', async t => {
   const h = await posDatabase(); t.after(() => h.db.close())
+  const fillBudget = (key, limit, window) => h.db.query(`insert into request_rate_limits(key, bucket, current_count, expires_at)
+    values($1, floor(extract(epoch from clock_timestamp())/$3::integer)::bigint, $2, now()+make_interval(secs=>$3*2))
+    on conflict(key) do update set bucket=excluded.bucket, current_count=excluded.current_count,
+      previous_count=0, expires_at=excluded.expires_at`, [key, limit, window])
+  const clearBudget = key => h.db.query('delete from request_rate_limits where key=$1', [key])
   const ip = hash(), firstHash = hash(), secondHash = hash()
   const guest = async (action='issue', token=firstHash, old=null, scan=table.scan_token, address=ip) => {
     await h.as(null,'service_role')
@@ -83,7 +88,7 @@ test('table approval: isolation, session proof, expiry, concurrency, budgets, or
     const key=randomUUID();assert.equal((await submit(token,key)).http_status,503)
     await h.db.exec('reset role; drop trigger table_test_fail on order_items; drop function table_test_fail();')
     assert.equal((await h.db.query('select * from orders where idempotency_key=$1',[key])).rows.length,0)
-    assert.equal(Number((await h.db.query('select count from table_access_limits where key=$1',['order-phone:'+g.reference])).rows[0].count),2)
+    assert.equal((await h.db.query('select current_count+previous_count as count from request_rate_limits where key=$1',['order-phone:'+g.reference])).rows[0].count,2)
     assert.ok((await submit(token,key)).public_token)
     for(let i=0;i<3;i++)await submit(token,randomUUID(),h.otherDish)
     assert.equal((await submit(token)).http_status,429)
@@ -94,7 +99,7 @@ test('table approval: isolation, session proof, expiry, concurrency, budgets, or
     for(let i=0;i<8;i++)assert.equal((await staff('find',{code:'0000'},actor)).http_status,404)
     assert.equal((await staff('find',{code:'0000'},actor)).http_status,429)
     assert.equal((await staff('find',{code:first.code},actor)).http_status,429)
-    await h.db.exec('reset role');await h.db.query("update table_access_limits set reset_at=now()-interval '1 second' where key=$1",['staff-miss:'+h.restaurant+actor])
+    await h.db.exec('reset role');await h.db.query("update request_rate_limits set blocked_until=now()-interval '1 second' where key=$1",['staff-miss:'+h.restaurant+actor])
     assert.ok((await staff('find',{code:first.code},actor)).session_id)
     await h.as(h.owner);await h.db.query("select team_admin($1,'revoke',$2::jsonb)",[h.restaurant,JSON.stringify({user_id:actor})])
     await assert.rejects(()=>staff('find',{code:first.code},actor),/access denied/)
@@ -116,15 +121,15 @@ test('table approval: isolation, session proof, expiry, concurrency, budgets, or
   await t.test('hourly phone and per-table order limits persist independently of the browser/server instance', async()=>{
     const token=hash(),g=await guest('issue',token,null,otherTable.scan_token);await approve(g)
     await h.db.exec('reset role');const vid=(await h.db.query('select visit_id from table_guest_sessions where id=$1',[g.reference])).rows[0].visit_id
-    await h.db.query("insert into table_access_limits(key,count,reset_at) values($1,30,now()+interval '1 hour')",['order-hour:'+g.reference])
+    await fillBudget('order-hour:'+g.reference,30,3600)
     assert.equal((await submit(token)).http_status,429)
-    await h.db.exec('reset role');await h.db.query('update table_access_limits set count=0 where key=$1',['order-hour:'+g.reference])
-    await h.db.query("insert into table_access_limits(key,count,reset_at) values($1,20,now()+interval '1 minute')",['order-table:'+vid])
+    await h.db.exec('reset role');await clearBudget('order-hour:'+g.reference)
+    await fillBudget('order-table:'+vid,20,60)
     assert.equal((await submit(token)).http_status,429)
-    await h.db.exec('reset role');assert.equal((await h.db.query('select count from table_access_limits where key=$1',['order-table:'+vid])).rows[0].count,21)
+    await h.db.exec('reset role');assert.equal((await h.db.query('select current_count from request_rate_limits where key=$1',['order-table:'+vid])).rows[0].current_count,20)
   })
   await t.test('IP issuance limits cannot be bypassed with fresh nonces or other table QR codes', async()=>{
-    const address=hash();await h.db.exec('reset role');await h.db.query("insert into table_access_limits(key,count,reset_at) values($1,200,now()+interval '10 minutes')",['scan-ip:'+address])
+    const address=hash();await h.db.exec('reset role');await fillBudget('scan-ip:'+address,200,600)
     assert.equal((await guest('issue',hash(),null,table.scan_token,address)).http_status,429)
     assert.equal((await guest('issue',hash(),null,otherTable.scan_token,address)).http_status,429)
   })
@@ -145,15 +150,15 @@ test('table approval: isolation, session proof, expiry, concurrency, budgets, or
     assert.equal((await submit(token)).http_status,403);assert.equal((await staff('find',{code:waiting.code})).http_status,404)
   })
   await t.test('new nonces cannot evade shared table issuance limits; expiry restores the budget', async()=>{
-    await h.db.exec('reset role');await h.db.query("update table_access_limits set count=12,reset_at=now()+interval '5 minutes' where key=$1",['scan-table:'+table.id])
+    await h.db.exec('reset role');await fillBudget('scan-table:'+table.id,12,300)
     const limited=await guest('issue',hash(),null,table.scan_token,hash());assert.equal(limited.http_status,429);assert.ok(limited.retry_after>0)
-    await h.db.exec('reset role');await h.db.query("update table_access_limits set reset_at=now()-interval '1 second' where key=$1",['scan-table:'+table.id])
+    await h.db.exec('reset role');await h.db.query('update request_rate_limits set bucket=bucket-2 where key=$1',['scan-table:'+table.id])
     assert.equal((await guest('issue',hash())).state,'pending')
   })
   await t.test('polling and IP budgets apply in PostgreSQL, including wrong or missing session cookies', async()=>{
-    const address=hash();await h.db.exec('reset role');await h.db.query("insert into table_access_limits(key,count,reset_at) values($1,2400,now()+interval '1 minute')",['guest-http:'+address])
+    const address=hash();await h.db.exec('reset role');await fillBudget('guest-http:'+address,2400,60)
     assert.equal((await guest('status',null,null,null,address)).http_status,429)
-    const unknown=hash();await h.db.exec('reset role');await h.db.query("insert into table_access_limits(key,count,reset_at) values($1,24,now()+interval '1 minute')",['poll:'+unknown])
+    const unknown=hash();await h.db.exec('reset role');await fillBudget('poll:'+unknown,24,60)
     assert.equal((await guest('status',null,unknown)).http_status,429)
   })
   await t.test('revoke one phone immediately without revoking other phones at the table', async()=>{
@@ -165,8 +170,8 @@ test('table approval: isolation, session proof, expiry, concurrency, budgets, or
     await h.as(h.owner);const state=await h.ownerAction('state'),ids=state.orders.filter(o=>o.visit_id===visit.id).map(o=>o.id)
     const bill=await h.ownerAction('issue',{order_ids:ids,request_key:randomUUID()});assert.ok(bill.id)
     assert.equal((await submit(firstHash)).http_status,409)
-    // Earlier tests used the initial phone budget; reset only its test clock.
-    await h.db.exec('reset role');await h.db.query("update table_access_limits set reset_at=now()-interval '1 second' where key=$1",['order-phone:'+first.reference])
+    // Earlier tests used the initial phone budget.
+    await h.db.exec('reset role');await clearBudget('order-phone:'+first.reference)
     assert.ok((await submit(firstHash,firstOrderKey)).public_token)
     await h.as(h.owner);await assert.rejects(()=>h.ownerAction('visit_close',{visit_id:visit.id}),/settle/)
     assert.equal((await guest('status',null,firstHash)).state,'approved')
@@ -184,7 +189,7 @@ test('table approval: isolation, session proof, expiry, concurrency, budgets, or
     const token=hash(),g=await guest('issue',token);await approve(g);assert.ok((await submit(token)).public_token)
   })
   await t.test('private tables/helpers are not exposed; disabling and re-enabling revokes previous access', async()=>{
-    await h.as(h.owner);for(const name of ['table_guest_sessions','table_guest_orders','table_access_limits','table_access_events'])await assert.rejects(()=>h.db.query(`select * from ${name}`),/permission denied/)
+    await h.as(h.owner);for(const name of ['table_guest_sessions','table_guest_orders','request_rate_limits','table_access_events'])await assert.rejects(()=>h.db.query(`select * from ${name}`),/permission denied/)
     await assert.rejects(()=>h.db.query("select table_access_take('forged',1,1)"),/permission denied/)
     assert.equal((await staff('settings',{enabled:false})).saved,true);assert.ok((await submit(null)).public_token)
     assert.equal((await staff('settings',{enabled:true})).saved,true);assert.equal((await submit(firstHash)).http_status,403)

@@ -1,9 +1,8 @@
 import { NextResponse } from 'next/server'
 import { createSupabaseServerClient } from '@/lib/supabase-server'
-import { createRateLimiter } from '@/lib/request-security'
+import { enforceRateLimit } from '@/lib/rate-limit-server'
 import { UUID } from '@/lib/pos'
 
-const limited = createRateLimiter(240, 60_000)
 export const notificationHeaders = { 'Cache-Control': 'no-store, private', 'Referrer-Policy': 'no-referrer', 'X-Robots-Tag': 'noindex, nofollow' }
 export function notificationError(error: { code?: string } | null) {
   const denied = error?.code === '42501', invalid = error?.code?.startsWith('22') || error?.code?.startsWith('23')
@@ -13,7 +12,10 @@ export async function notificationAuth(request: Request, requireRestaurant = tru
   const client = await createSupabaseServerClient()
   const { data: { user } } = await client.auth.getUser()
   if (!user) return { error: NextResponse.json({ error: 'Sign in to view notifications.' }, { status: 401, headers: notificationHeaders }) }
-  if (limited(user.id)) return { error: NextResponse.json({ error: 'Please wait a moment before retrying.' }, { status: 429, headers: { ...notificationHeaders, 'Retry-After': '60' } }) }
+  const throttled = await enforceRateLimit([
+    { scope: 'notifications', subject: user.id, limit: 240, window: 60 },
+  ], 'Please wait a moment before retrying.', notificationHeaders)
+  if (throttled) return { error: throttled }
   const restaurantId = new URL(request.url).searchParams.get('restaurant') || ''
   if (requireRestaurant && !UUID.test(restaurantId)) return { error: NextResponse.json({ error: 'Choose a restaurant.' }, { status: 400, headers: notificationHeaders }) }
   return { client, user, restaurantId }

@@ -32,7 +32,7 @@ The local tests ran this SQL in an isolated PostgreSQL database. It has **not be
 
 In Supabase, enable **Phone** under **Authentication → Sign In / Providers**, and configure an SMS provider. Supabase sends and verifies the six-digit code; WIIT never invents or accepts a pretend code.
 
-Official setup: [Supabase phone sign-in](https://supabase.com/docs/guides/auth/phone-login). SMS delivery requires that provider connection. Configure the provider's sending limits and Supabase Auth rate limits before opening public enrollment. The app also limits repeated requests, but its local limiter alone is not a shared limit across multiple servers.
+Official setup: [Supabase phone sign-in](https://supabase.com/docs/guides/auth/phone-login). SMS delivery requires that provider connection. Configure the provider's sending limits and Supabase Auth rate limits before opening public enrollment. Apply `supabase/phase-rate-limiting.sql` before deploying so the app can share its own IP and recipient limits across servers.
 
 Then add this to your local `.env.local` and to your hosting environment when deploying:
 

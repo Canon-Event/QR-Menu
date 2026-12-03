@@ -21,13 +21,15 @@ function secret() {
 export function scanToken(slug: string, table: string, nonce: string) {
   return createHmac('sha256', secret()).update(`table-scan:${slug}:${table}:${nonce}`).digest('hex')
 }
-export function tableIpHash(request: Request) {
+export function trustedClientIp(request: Request) {
   // Trust only the deployment proxy, never an arbitrary client-supplied XFF.
   // A custom proxy must strip/rewrite the configured header before forwarding.
   const header = process.env.VERCEL === '1' ? 'x-vercel-forwarded-for' : process.env.TABLE_ACCESS_TRUSTED_IP_HEADER
   const candidate = header ? request.headers.get(header)?.split(',')[0]?.trim() || '' : ''
-  const ip = isIP(candidate) ? candidate : 'unknown'
-  return createHmac('sha256', secret()).update(`table-ip:${ip}`).digest('hex')
+  return isIP(candidate) ? candidate : 'unknown'
+}
+export function tableIpHash(request: Request) {
+  return createHmac('sha256', secret()).update(`table-ip:${trustedClientIp(request)}`).digest('hex')
 }
 export function tableResponse(data: any, error?: { code?: string } | null) {
   const status = error ? (error.code === '42501' ? 403 : 503) : Number(data?.http_status) || 200
