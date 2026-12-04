@@ -26,5 +26,9 @@ export default async function DashboardLayout({ children }: { children: ReactNod
   const owner = user?.user_metadata?.full_name || user?.user_metadata?.name || user?.email?.split('@')[0] || 'Restaurant owner'
   const identity = restaurant ? {name:restaurant.name,slug:restaurant.slug,owner:String(owner),plan:TIER_FEATURES[(restaurant.tier as Tier)||1]?.label||'Menu Only',pending:orders.count||0,lowStock:(ingredients.data||[]).filter(item=>Number(item.quantity)<Number(item.low_stock_threshold)).length,categories:categories.data||[]} : undefined
   const content = <DashboardRouteShell identity={identity}>{children}</DashboardRouteShell>
-  return user && restaurant && notificationsEnabled ? <NotificationProvider key={`${user.id}:${restaurant.id}`} userId={user.id} restaurantId={restaurant.id} toolbar={false}>{content}</NotificationProvider> : content
+  const workspace = user && restaurant && notificationsEnabled ? <NotificationProvider key={`${user.id}:${restaurant.id}`} userId={user.id} restaurantId={restaurant.id} toolbar={false}>{content}</NotificationProvider> : content
+  return <>
+    <script id="wiit-dashboard-theme-init" dangerouslySetInnerHTML={{ __html: "(()=>{let theme='dark';try{if(localStorage.getItem('qrmenu-theme')==='light')theme='light'}catch{}document.documentElement.dataset.theme=theme;document.documentElement.classList.toggle('dark',theme==='dark')})()" }} />
+    {workspace}
+  </>
 }

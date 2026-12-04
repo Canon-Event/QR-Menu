@@ -8,21 +8,21 @@ const storageKey = 'wiit-home-theme'
 
 // Marketing pages share the Home HTML's theme preference and CSS attribute.
 export default function MarketingThemeToggle() {
-  const [theme, setTheme] = useState<Theme>('light')
+  const [theme, setTheme] = useState<Theme>('dark')
 
   useEffect(() => {
     try {
       const saved = localStorage.getItem(storageKey)
-      if (saved === 'dark' || saved === 'light') document.documentElement.dataset.theme = saved
+      document.documentElement.dataset.theme = saved === 'light' ? 'light' : 'dark'
     } catch { /* Keep the initial theme when storage is unavailable. */ }
     const sync = () => {
-      const current = document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light'
+      const current = document.documentElement.dataset.theme === 'light' ? 'light' : 'dark'
       setTheme(current)
       document.querySelector('meta[name="theme-color"]')?.setAttribute('content', current === 'dark' ? '#0c1523' : '#eef4fd')
     }
     const stored = (event: StorageEvent) => {
       if (event.key !== storageKey && event.key !== null) return
-      document.documentElement.dataset.theme = event.newValue === 'dark' ? 'dark' : 'light'
+      document.documentElement.dataset.theme = event.newValue === 'light' ? 'light' : 'dark'
     }
     const observer = new MutationObserver(sync)
     observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] })

@@ -14,7 +14,7 @@ export const metadata: Metadata = {
   icons: { icon: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='10' fill='%2317283e'/%3E%3Ctext x='5' y='29' fill='white' font-family='Arial' font-size='27' font-weight='bold'%3EW%3C/text%3E%3C/svg%3E" },
   other: { 'page-type': 'software', 'site-kind': 'software' },
 }
-export const viewport: Viewport = { themeColor: '#eef4fd' }
+export const viewport: Viewport = { themeColor: '#0c1523' }
 
 // Server-rendered approved HTML; the imported runtime owns its interactive subtree.
 export const dynamic='force-dynamic'

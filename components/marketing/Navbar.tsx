@@ -70,7 +70,7 @@ export default function Navbar({ active }: { active:'Home'|'Pricing'|'Contact' }
   },[active,open])
 
   return <>
-    <script id="wiit-marketing-theme-init" dangerouslySetInnerHTML={{__html:`try{document.documentElement.dataset.theme=localStorage.getItem('wiit-home-theme')==='dark'?'dark':'light'}catch{document.documentElement.dataset.theme=document.documentElement.dataset.theme||'light'}`}} />
+    <script id="wiit-marketing-theme-init" dangerouslySetInnerHTML={{__html:`try{document.documentElement.dataset.theme=localStorage.getItem('wiit-home-theme')==='light'?'light':'dark'}catch{document.documentElement.dataset.theme='dark'}`}} />
     {active==='Home' && <div className="wiit-navbar-space" aria-hidden="true" />}
     <header className="nav wiit-site-header" id="top" ref={header} data-menu-open={String(open)} data-compact={String(compact)}>
       <Link className="logo" href="/" aria-label="WIIT home">WIIT<i aria-hidden="true" /></Link>

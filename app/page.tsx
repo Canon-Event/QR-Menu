@@ -10,13 +10,13 @@ export const metadata: Metadata = {
   openGraph: { title: 'Restaurant QR Menus & Management Software | WIIT', type: 'website' },
   other: { 'page-type': 'software', 'site-kind': 'software' },
 }
-export const viewport: Viewport = { themeColor: '#eef4fd' }
+export const viewport: Viewport = { themeColor: '#0c1523' }
 
 // Server rendered approved HTML; the imported runtime enhances the original demos.
 export default function HomePage() {
   return <>
-    <script id="wiit-home-theme-init" dangerouslySetInnerHTML={{ __html: "(()=>{let theme='light';try{if(localStorage.getItem('wiit-home-theme')==='dark')theme='dark'}catch{}document.documentElement.dataset.theme=theme})()" }} />
-    <div id="wiit-home-page" className="hydrilla-design" data-hero-theme="light" dangerouslySetInnerHTML={{ __html: homeMarkup }} />
+    <script id="wiit-home-theme-init" dangerouslySetInnerHTML={{ __html: "(()=>{let theme='dark';try{if(localStorage.getItem('wiit-home-theme')==='light')theme='light'}catch{}document.documentElement.dataset.theme=theme})()" }} />
+    <div id="wiit-home-page" className="hydrilla-design" data-hero-theme="dark" dangerouslySetInnerHTML={{ __html: homeMarkup }} />
     <HomeRuntime />
   </>
 }

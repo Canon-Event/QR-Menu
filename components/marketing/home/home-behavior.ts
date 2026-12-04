@@ -2,9 +2,9 @@
 // Generated original demo logic; lifecycle bindings are supplied by HomeRuntime.
 export function initializeHome(scope) {
 const { document, window, setTimeout, clearTimeout, requestAnimationFrame, cancelAnimationFrame, MutationObserver, ResizeObserver, IntersectionObserver, queueMicrotask } = scope;
-(() => { let theme = 'light'; try {
-    if (localStorage.getItem('wiit-home-theme') === 'dark')
-        theme = 'dark';
+(() => { let theme = 'dark'; try {
+    if (localStorage.getItem('wiit-home-theme') === 'light')
+        theme = 'light';
 }
 catch { } document.documentElement.dataset.theme = theme; })();
 
@@ -908,10 +908,10 @@ catch { } document.documentElement.dataset.theme = theme; })();
     }
     scope.listen(button, 'click', () => applyTheme(root.dataset.theme === 'dark' ? 'light' : 'dark', true));
     scope.listen(window, 'storage', event => {
-        if (event.key === storageKey)
-            applyTheme(event.newValue === 'dark' ? 'dark' : 'light');
+        if (event.key === storageKey || event.key === null)
+            applyTheme(event.newValue === 'light' ? 'light' : 'dark');
     });
-    applyTheme(root.dataset.theme || 'light');
+    applyTheme(root.dataset.theme || 'dark');
 })();
 
 (() => {

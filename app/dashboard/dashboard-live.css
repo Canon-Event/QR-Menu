@@ -1,4 +1,17 @@
 /* Keep the existing authenticated tools functional inside the approved shell. */
+/* The public site's blue and teal glow, behind the workspace surfaces. */
+#wiit-dashboard{
+  --workspace-glow:118 159 225;--workspace-glow-strength:.16;
+  --workspace-edge-glow:94 180 191;--workspace-edge-strength:.09;
+  background-image:
+    radial-gradient(ellipse 65% 58% at 65% 0%,rgb(var(--workspace-glow) / var(--workspace-glow-strength)) 0%,transparent 80%),
+    radial-gradient(ellipse 40% 50% at 100% 60%,rgb(var(--workspace-edge-glow) / var(--workspace-edge-strength)) 0%,transparent 80%);
+  background-size:100% 100vh;background-repeat:no-repeat;
+}
+html[data-theme=dark] #wiit-dashboard{
+  --workspace-glow:72 132 222;--workspace-glow-strength:.17;
+  --workspace-edge-glow:53 169 179;--workspace-edge-strength:.07;
+}
 #wiit-dashboard .dashboard-dialog-fields{border:0;margin:0;padding:0;min-width:0}
 #wiit-dashboard .live-route{min-width:0;color:var(--ink);font-family:var(--font);letter-spacing:normal!important}
 #wiit-dashboard .live-route :where(*){letter-spacing:inherit!important}

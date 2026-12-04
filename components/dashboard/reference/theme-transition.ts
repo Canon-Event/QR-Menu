@@ -5,8 +5,8 @@ export function installDashboardTheme(button: HTMLButtonElement, sidebar: HTMLEl
   const reduced = matchMedia('(prefers-reduced-motion: reduce)')
   const supported = () => typeof document.startViewTransition === 'function' && new URLSearchParams(location.search).get('gl') !== '0'
   let transition: ViewTransition | null = null, animation: Animation | null = null, generation = 0, fadeTimer: ReturnType<typeof setTimeout> | undefined
-  let desired = root.classList.contains('dark') ? 'dark' : 'light'
-  try { desired = localStorage.getItem('qrmenu-theme') === 'dark' ? 'dark' : 'light' } catch { /* Browser storage can be disabled. */ }
+  let desired = 'dark'
+  try { desired = localStorage.getItem('qrmenu-theme') === 'light' ? 'light' : 'dark' } catch { /* Browser storage can be disabled. */ }
   function apply(to: string) {
     root.dataset.theme = to; root.classList.toggle('dark', to === 'dark')
     button.setAttribute('aria-pressed', String(to === 'dark'))
