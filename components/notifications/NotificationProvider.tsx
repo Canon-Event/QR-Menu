@@ -15,7 +15,7 @@ type Context = {
 }
 const Notifications = createContext<Context | null>(null)
 export function useNotifications() { return useContext(Notifications) }
-export default function NotificationProvider({ restaurantId, userId, children }: { restaurantId: string; userId: string; children: ReactNode }) {
+export default function NotificationProvider({ restaurantId, userId, children, toolbar = true }: { restaurantId: string; userId: string; children: ReactNode; toolbar?: boolean }) {
   const pathname = usePathname()
   const [feed, setFeed] = useState<NotificationFeed | null>(null), [status, setStatus] = useState('Connecting'), [error, setError] = useState(''), [audioReady, setAudioReady] = useState(false), [toast, setToast] = useState('')
   const audio = useRef<AudioContext | null>(null), feedRef = useRef<NotificationFeed | null>(null), head = useRef<string | null>(null)
@@ -139,7 +139,7 @@ export default function NotificationProvider({ restaurantId, userId, children }:
     disablePush: async () => { await savePreferences({ ...(feedRef.current?.preferences || DEFAULT_PREFERENCES), push_enabled: false }) },
   }
   return <Notifications.Provider value={value}>
-    {pathname !== '/dashboard' && <div className="notification-toolbar"><span>Restaurant workspace</span><NotificationBell /></div>}
+    {toolbar && pathname !== '/dashboard' && <div className="notification-toolbar"><span>Restaurant workspace</span><NotificationBell /></div>}
     {toast && <div className="notification-toast" role="status">{toast}<button type="button" onClick={() => setToast('')} aria-label="Dismiss notification">×</button></div>}
     {children}
   </Notifications.Provider>

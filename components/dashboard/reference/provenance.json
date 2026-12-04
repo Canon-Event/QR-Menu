@@ -1,0 +1,5 @@
+{
+  "source": "artifacts/dashboard-hydrilla-v1/index.html",
+  "sha256": "33029ba26977277509b69cf932542c7e0640222bc97e29e38a1646a9e5fe0221",
+  "note": "Exact source styles, inline Lucide icons and template artwork. Scoped to the authenticated dashboard."
+}

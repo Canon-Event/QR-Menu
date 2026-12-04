@@ -11,6 +11,8 @@ node_modules/
 .env
 .env.local
 .env.*.local
+.env.*
+!.env.local.example
 
 # Resumes, HTML mockups, design references, browser profiles and QA screenshots
 /artifacts/
@@ -35,6 +37,9 @@ node_modules/
 /public/assets/images/trust-row-reference.webp
 /public/templates/green-bistro/reference-cover.png
 
+# Separate local video project
+/my-video/
+
 # Source asset archives and generated documentation exports
 *.zip
 /docs/*.docx
@@ -50,10 +55,14 @@ node_modules/
 /test-results/
 /blob-report/
 /.cache/
+/.vercel/
+/.turbo/
+.eslintcache
 /tmp/
 /temp/
 *.tmp
 *.bak
+*.orig
 *.swp
 *.swo
 *~
@@ -64,8 +73,3 @@ node_modules/
 .DS_Store
 Thumbs.db
 Desktop.ini
-artifacts\dashboard-hydrilla-v1
-artifacts\home-open-design-v1
-artifacts\live-contact-qa
-artifacts\live-home-qa
-artifacts\live-pricing-qa

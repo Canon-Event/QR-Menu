@@ -4,15 +4,27 @@ import NotificationProvider from '@/components/notifications/NotificationProvide
 import { createSupabaseServerClient } from '@/lib/supabase-server'
 import { getServiceAccess } from '@/lib/service-access'
 import ServiceUnavailable from '@/components/dashboard/ServiceUnavailable'
+import { TIER_FEATURES } from '@/lib/tier'
+import type { Tier } from '@/types'
+import './dashboard-reference.css'
+import './dashboard-live.css'
 
 export default async function DashboardLayout({ children }: { children: ReactNode }) {
   const client = await createSupabaseServerClient()
   const { data: { user } } = await client.auth.getUser()
-  const { data: restaurant } = user ? await client.from('restaurants').select('id').eq('owner_id', user.id).limit(1).maybeSingle() : { data: null }
-  const content = <DashboardRouteShell>{children}</DashboardRouteShell>
+  const { data: restaurant } = user ? await client.from('restaurants').select('id,name,slug,tier').eq('owner_id', user.id).limit(1).maybeSingle() : { data: null }
+  let notificationsEnabled = true
   if(restaurant){
-    try{const access=await getServiceAccess(restaurant.id);if(!access.enabled)return <ServiceUnavailable suspended/>;if(!access.features.notifications)return content}
+    try{const access=await getServiceAccess(restaurant.id);if(!access.enabled)return <ServiceUnavailable suspended/>;notificationsEnabled=access.features.notifications}
     catch{return <ServiceUnavailable unavailable/>}
   }
-  return user && restaurant ? <NotificationProvider key={`${user.id}:${restaurant.id}`} userId={user.id} restaurantId={restaurant.id}>{content}</NotificationProvider> : content
+  const [categories, orders, ingredients] = restaurant ? await Promise.all([
+    client.from('categories').select('id,name').eq('restaurant_id', restaurant.id).order('sort_order'),
+    client.from('orders').select('id', {count:'exact',head:true}).eq('restaurant_id',restaurant.id).eq('status','pending'),
+    client.from('ingredients').select('quantity,low_stock_threshold').eq('restaurant_id',restaurant.id),
+  ]) : [{data:[]},{count:0},{data:[]}]
+  const owner = user?.user_metadata?.full_name || user?.user_metadata?.name || user?.email?.split('@')[0] || 'Restaurant owner'
+  const identity = restaurant ? {name:restaurant.name,slug:restaurant.slug,owner:String(owner),plan:TIER_FEATURES[(restaurant.tier as Tier)||1]?.label||'Menu Only',pending:orders.count||0,lowStock:(ingredients.data||[]).filter(item=>Number(item.quantity)<Number(item.low_stock_threshold)).length,categories:categories.data||[]} : undefined
+  const content = <DashboardRouteShell identity={identity}>{children}</DashboardRouteShell>
+  return user && restaurant && notificationsEnabled ? <NotificationProvider key={`${user.id}:${restaurant.id}`} userId={user.id} restaurantId={restaurant.id} toolbar={false}>{content}</NotificationProvider> : content
 }

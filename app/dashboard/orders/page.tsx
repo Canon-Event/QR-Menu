@@ -11,5 +11,5 @@ export default async function OrdersPage() {
   if(await requireService(restaurant.id,'orders'))return <ServiceUnavailable service="orders"/>
   const { data, error } = await supabase.rpc('orders_page', { p_restaurant_id: restaurant.id })
   const orders = (data?.orders || []).slice(0, 50)
-  return <main className="analytics-page"><header className="analytics-header"><div><Link href="/dashboard">← Dashboard</Link><h1>Orders</h1><p>Manage incoming orders for {restaurant.name}.</p></div><Link href="/dashboard/analytics">View analytics →</Link></header><OrdersBoard initialOrders={(orders || []) as any} initialError={error ? 'Orders are unavailable. Check the order reliability migration and refresh.' : ''} /></main>
+  return <main className="analytics-page"><header className="analytics-header"><div><Link href="/dashboard">← Dashboard</Link><h1>Orders</h1><p>Manage incoming orders for {restaurant.name}.</p></div><Link href="/dashboard/analytics">View analytics →</Link></header><OrdersBoard appearance="reference" initialOrders={(orders || []) as any} initialError={error ? 'Orders are unavailable. Check the order reliability migration and refresh.' : ''} /></main>
 }

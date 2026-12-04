@@ -17,7 +17,7 @@ function bundle(file) {
   if (modules.has(id)) return id
   modules.set(id, '')
   let code = ts.transpileModule(fs.readFileSync(filename, 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.React, esModuleInterop: true } }).outputText
-  code = code.replace(/require\("([^"]+)"\)/g, (all, name) => name.startsWith('@/') ? `require(${JSON.stringify(bundle(name.slice(2)))})` : name.startsWith('.') ? `require(${JSON.stringify(bundle(path.resolve(path.dirname(filename), name)))})` : all)
+  code = code.replace(/require\("([^"]+)"\)/g, (all, name) => ['@/components/notifications/NotificationProvider','@/lib/supabase-browser','@/lib/notification-push-client'].includes(name) ? all : name.startsWith('@/') ? `require(${JSON.stringify(bundle(name.slice(2)))})` : name.startsWith('.') ? `require(${JSON.stringify(bundle(path.resolve(path.dirname(filename), name)))})` : all)
   modules.set(id, code); return id
 }
 
@@ -25,11 +25,11 @@ async function main() {
   fs.mkdirSync(output, { recursive: true })
   const h = await posDatabase(), orderId = await h.order(); await h.as(h.owner)
   const dashboardId = bundle('components/billing/PosDashboard.tsx'), guestId = bundle('components/billing/CustomerBill.tsx'), shellId = bundle('components/dashboard/DashboardRouteShell.tsx')
-  const runtime = `const modules={${[...modules].map(([id, code]) => `${JSON.stringify(id)}:function(module,exports,require){${code}\n}`).join(',')}};const cache={};function require(id){if(id==='react')return React;if(id==='qrcode')return {toDataURL:window.makeBillQr};if(id==='next/link')return function Link(p){return React.createElement('a',p,p.children)};if(id==='next/script')return ()=>null;if(id==='next/navigation')return {usePathname:()=>location.pathname};if(cache[id])return cache[id].exports;const m={exports:{}};cache[id]=m;modules[id](m,m.exports,require);return m.exports;}`
-  const css = (await postcss([tailwind(loadTypeScript('tailwind.config.ts').default)]).process(['globals','responsive','dashboard-shell','pos'].map(name => fs.readFileSync(`app/${name}.css`, 'utf8')).join('\n'), { from: undefined })).css + '\n:root{--font-manrope:Arial;--font-dm-serif:Georgia}body{margin:0}'
+  const runtime = `const modules={${[...modules].map(([id, code]) => `${JSON.stringify(id)}:function(module,exports,require){${code}\n}`).join(',')}};const cache={};function require(id){if(id==='react')return React;if(id==='qrcode')return {toDataURL:window.makeBillQr};if(id==='next/link')return function Link(p){return React.createElement('a',p,p.children)};if(id==='next/script')return ()=>null;if(id==='next/navigation')return {usePathname:()=>location.pathname,useSearchParams:()=>React.useMemo(()=>new URLSearchParams(location.search),[]),useRouter:()=>({push:p=>location.assign(p),refresh(){}})};if(id==='lucide-react')return {X:p=>React.createElement('svg',{viewBox:'0 0 24 24',width:20,height:20},React.createElement('path',{d:'m6 6 12 12M18 6 6 18'}))};if(id==='@/components/notifications/NotificationProvider')return {useNotifications:()=>null};if(id==='@/lib/supabase-browser')return {};if(id==='@/lib/notification-push-client')return {pushSupported:()=>false};if(cache[id])return cache[id].exports;const m={exports:{}};cache[id]=m;modules[id](m,m.exports,require);return m.exports;}`
+  const css = (await postcss([tailwind(loadTypeScript('tailwind.config.ts').default)]).process(['globals','responsive','dashboard-shell','pos'].map(name => fs.readFileSync(`app/${name}.css`, 'utf8')).join('\n'), { from: undefined })).css + '\n:root{--font-manrope:Arial;--font-dm-serif:Georgia}body{margin:0}\n' + fs.readFileSync('components/marketing/marketing-font.css','utf8') + fs.readFileSync('app/dashboard/dashboard-reference.css','utf8').replace(/^@import[^;]+;/gm,'') + fs.readFileSync('app/dashboard/dashboard-live.css','utf8')
   const react = fs.readFileSync(path.join(path.dirname(require.resolve('react/package.json')), 'umd/react.development.js'), 'utf8')
   const dom = fs.readFileSync(path.join(path.dirname(require.resolve('react-dom/package.json')), 'umd/react-dom.development.js'), 'utf8')
-  const browser = await chromium.launch({ headless: true, ...(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {}) })
+  const browser = await chromium.launch({ headless: true, ...(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {channel:'chrome'}) })
   const context = await browser.newContext({ viewport: { width: 1440, height: 1080 } }), errors = [], checks = []
   await context.exposeFunction('makeBillQr', url => require('qrcode').toDataURL(url, { width: 180, margin: 1 }))
   context.on('page', page => page.on('pageerror', error => errors.push(error.message)))
@@ -40,7 +40,7 @@ async function main() {
     if (pathname === '/react.js') return route.fulfill({ contentType: 'text/javascript', body: react })
     if (pathname === '/dom.js') return route.fulfill({ contentType: 'text/javascript', body: dom })
     if (pathname === '/runtime.js') return route.fulfill({ contentType: 'text/javascript', body: runtime })
-    if (pathname.startsWith('/assets/')) {
+    if (pathname.startsWith('/assets/') || pathname.startsWith('/fonts/')) {
       const asset = path.join('public', pathname)
       return fs.existsSync(asset) ? route.fulfill({ path: asset }) : route.fulfill({ status: 404, body: '' })
     }
@@ -122,7 +122,7 @@ async function main() {
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), `No mobile overflow on ${tab}`)
     }
     await page.screenshot({ path: path.join(output, 'mobile-settings.png'), fullPage: true })
-    const theme = page.getByRole('button', { name: 'Switch to dark mode' })
+    const theme = page.getByRole('button', { name: 'Switch to dark appearance' })
     if (await theme.count()) await theme.click()
     else await page.evaluate(() => document.documentElement.classList.add('dark'))
     await page.screenshot({ path: path.join(output, 'mobile-settings-dark.png'), fullPage: true })

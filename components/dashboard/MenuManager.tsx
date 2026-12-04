@@ -1,7 +1,8 @@
 'use client'
 
-import { ChangeEvent, FormEvent, useMemo, useRef, useState } from 'react'
+import { ChangeEvent, FormEvent, useEffect, useMemo, useRef, useState } from 'react'
 import type { Category, Dish } from '@/types'
+import { displayMoney } from './reference/render'
 
 type Props = { initialCategories: Category[]; initialDishes: Dish[]; restaurantName: string; menuUrl: string; demoMode?: boolean }
 type DishDraft = { id?: string; name: string; description: string; price: string; categoryId: string; isVeg: boolean; isAvailable: boolean }
@@ -15,8 +16,10 @@ async function mutate(url: string, method: string, body: object) {
 }
 
 export default function MenuManager({ initialCategories, initialDishes, restaurantName, menuUrl, demoMode = false }: Props) {
+  const [query, setQuery] = useState('')
   const [categories, setCategories] = useState(initialCategories)
   const [dishes, setDishes] = useState(initialDishes)
+  useEffect(() => { setCategories(initialCategories); setDishes(initialDishes) }, [initialCategories, initialDishes])
   const [categoryName, setCategoryName] = useState('')
   const [editingCategory, setEditingCategory] = useState<string | null>(null)
   const [draft, setDraft] = useState<DishDraft>(emptyDish)
@@ -147,7 +150,7 @@ export default function MenuManager({ initialCategories, initialDishes, restaura
     return <article className={`menu-admin-dish ${dish.is_available ? '' : 'is-hidden'}`}><span className={`food-marker ${dish.is_veg ? 'veg' : 'nonveg'}`} aria-label={dish.is_veg ? 'Vegetarian' : 'Non-vegetarian'} /><div className="menu-admin-dish-copy"><b>{dish.name}</b><small>{dish.description || 'No description'} · ₹{Number(dish.price).toLocaleString('en-IN', { minimumFractionDigits: 2 })}</small></div><div className="dish-sort"><button title="Move dish up" disabled={index === 0 || busy === 'sort-dish'} onClick={() => moveDish(group, index, -1)}>↑</button><button title="Move dish down" disabled={index === group.length - 1 || busy === 'sort-dish'} onClick={() => moveDish(group, index, 1)}>↓</button></div><label className="availability-toggle"><input type="checkbox" checked={dish.is_available} disabled={busy === dish.id} onChange={() => patchDish(dish, { isAvailable: !dish.is_available })} /><span />{dish.is_available ? 'Live' : 'Hidden'}</label><button onClick={() => editDish(dish)}>Edit</button><button className="danger-link" disabled={busy === dish.id} onClick={() => removeDish(dish)}>Delete</button></article>
   }
 
-  return <main className="menu-admin-page"><header className="menu-admin-topbar"><div><a href="/dashboard">← Dashboard</a><h1>{restaurantName} menu</h1><p>Manage what guests see when they scan your QR code.</p>{demoMode && <small className="dashboard-sample-note">Sample menu data · editing is disabled</small>}</div><a className="outline-button-large" href={menuUrl} target="_blank" rel="noreferrer">View live menu ↗</a></header>
+  const managementTools = <main className="menu-admin-page"><header className="menu-admin-topbar"><div><a href="/dashboard">← Dashboard</a><h1>{restaurantName} menu</h1><p>Manage what guests see when they scan your QR code.</p>{demoMode && <small className="dashboard-sample-note">Sample menu data · editing is disabled</small>}</div><a className="outline-button-large" href={menuUrl} target="_blank" rel="noreferrer">View live menu ↗</a></header>
     <p style={{ marginBottom: 20 }}><a href="/dashboard/ai-menu">Import menu photos with AI →</a></p>
     {message && <div className={`menu-flash ${message.kind}`} role="status">{message.text}<button aria-label="Dismiss" onClick={() => setMessage(null)}>×</button></div>}
     <div className="menu-admin-grid"><section className="menu-admin-main"><div className="menu-section-heading"><div><h2>Categories & dishes</h2><p>{dishes.length} dishes across {categories.length} categories</p></div><div className="menu-csv-tools"><input ref={csvInput} type="file" accept=".csv,text/csv" onChange={importCsv} hidden /><button type="button" onClick={downloadCsvTemplate}>CSV template</button><button type="button" disabled={busy === 'csv'} onClick={() => csvInput.current?.click()}>{busy === 'csv' ? 'Importing…' : 'Import CSV'}</button><a href="/api/menu/csv">Export CSV</a></div></div>
@@ -156,4 +159,17 @@ export default function MenuManager({ initialCategories, initialDishes, restaura
       {uncategorized.length > 0 && <section className="category-block"><header><div><h3>Uncategorized</h3><small>{uncategorized.length} dishes</small></div></header>{uncategorized.map((dish, dishIndex) => <DishRow dish={dish} group={uncategorized} index={dishIndex} key={dish.id} />)}</section>}
     </section><aside className="menu-admin-sidebar"><form className="menu-editor-card" onSubmit={saveCategory}><h2>{editingCategory ? 'Rename category' : 'Add category'}</h2><label htmlFor="category-name">Category name</label><input id="category-name" required minLength={1} maxLength={80} value={categoryName} onChange={event => setCategoryName(event.target.value)} placeholder="e.g. Starters" /><div className="form-actions">{editingCategory && <button type="button" className="text-button" onClick={() => { setEditingCategory(null); setCategoryName('') }}>Cancel</button>}<button className="save-button" disabled={busy === 'category'}>{busy === 'category' ? 'Saving…' : editingCategory ? 'Save name' : 'Add category'}</button></div></form>
       <form id="dish-form" className="menu-editor-card" onSubmit={saveDish}><h2>{draft.id ? 'Edit dish' : 'Add dish'}</h2><label htmlFor="dish-name">Dish name</label><input id="dish-name" required maxLength={120} value={draft.name} onChange={event => setDraft({ ...draft, name: event.target.value })} placeholder="e.g. Paneer Tikka" /><label htmlFor="dish-description">Description <span>optional</span></label><textarea id="dish-description" maxLength={500} value={draft.description} onChange={event => setDraft({ ...draft, description: event.target.value })} placeholder="A short, appetizing description" /><div className="field-row"><div><label htmlFor="dish-price">Price (₹)</label><input id="dish-price" required type="number" min="0" max="1000000" step="0.01" value={draft.price} onChange={event => setDraft({ ...draft, price: event.target.value })} /></div><div><label htmlFor="dish-category">Category</label><select id="dish-category" value={draft.categoryId} onChange={event => setDraft({ ...draft, categoryId: event.target.value })}><option value="">Uncategorized</option>{categories.map(category => <option key={category.id} value={category.id}>{category.name}</option>)}</select></div></div><div className="choice-row"><label><input type="radio" name="food-type" checked={draft.isVeg} onChange={() => setDraft({ ...draft, isVeg: true })} /> Vegetarian</label><label><input type="radio" name="food-type" checked={!draft.isVeg} onChange={() => setDraft({ ...draft, isVeg: false })} /> Non-vegetarian</label></div><label className="checkbox-row"><input type="checkbox" checked={draft.isAvailable} onChange={event => setDraft({ ...draft, isAvailable: event.target.checked })} /> Show this dish on the public menu</label><div className="form-actions">{draft.id && <button type="button" className="text-button" onClick={() => setDraft(emptyDish)}>Cancel</button>}<button className="save-button" disabled={busy === 'dish'}>{busy === 'dish' ? 'Saving…' : draft.id ? 'Save changes' : 'Add dish'}</button></div></form></aside></div></main>
+  return <>
+    <section className="detail-panel reference-surface">
+      <div className="detail-toolbar"><input className="search-input" placeholder="Search dishes…" aria-label="Search dishes" value={query} onChange={event => setQuery(event.target.value)} /><span className="muted">{dishes.length} dishes · {categories.length} categories</span></div>
+      {message && <p className="notice" role="status">{message.text}</p>}
+      {demoMode && <p className="helper-copy">Sample menu data · editing is disabled</p>}
+      <div className="table-wrap"><table><thead><tr><th>Dish</th><th>Category</th><th>Price</th><th>Availability</th><th></th></tr></thead><tbody>
+        {dishes.filter(dish => dish.name.toLowerCase().includes(query.toLowerCase())).map(dish => <tr key={dish.id}><td><b>{dish.name}</b><small>{dish.is_veg ? 'Vegetarian' : 'Non-vegetarian'}</small></td><td>{categories.find(category => category.id === dish.category_id)?.name || 'Uncategorized'}</td><td>{displayMoney(Number(dish.price))}</td><td><button className="row-button" disabled={demoMode || Boolean(busy)} onClick={() => patchDish(dish, { isAvailable: !dish.is_available })} aria-label={(dish.is_available ? 'Hide ' : 'Show ') + dish.name}>{dish.is_available ? 'Available' : 'Hidden'}</button></td><td><button className="row-button" data-edit={dish.id} data-dish={JSON.stringify(dish)} data-sample={demoMode ? 'true' : undefined} aria-label={'Edit ' + dish.name}>Edit dish</button></td></tr>)}
+        {!dishes.some(dish => dish.name.toLowerCase().includes(query.toLowerCase())) && <tr><td colSpan={5}>{query ? 'No dishes match your search.' : 'Your menu is ready for its first dish.'}</td></tr>}
+      </tbody></table></div>
+    </section>
+    <details className="workspace-more"><summary>Categories, imports &amp; menu organization</summary>{managementTools}</details>
+  </>
+
 }

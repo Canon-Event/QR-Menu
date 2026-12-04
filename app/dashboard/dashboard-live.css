@@ -1,0 +1,31 @@
+/* Keep the existing authenticated tools functional inside the approved shell. */
+#wiit-dashboard .dashboard-dialog-fields{border:0;margin:0;padding:0;min-width:0}
+#wiit-dashboard .live-route{min-width:0;color:var(--ink);font-family:var(--font);letter-spacing:normal!important}
+#wiit-dashboard .live-route :where(*){letter-spacing:inherit!important}
+#wiit-dashboard .workspace-more{margin-top:20px;color:var(--muted);font-size:13px}
+#wiit-dashboard .workspace-more>summary{cursor:pointer;padding:12px 0;color:var(--blue-ink)}
+#wiit-dashboard .workspace-more[open]>summary{margin-bottom:16px}
+#wiit-dashboard .workspace-more :is(label,.menu-admin-dish-copy b,.menu-admin-dish-copy small,.category-block h3,.category-block small){font-size:13px;line-height:1.5;color:var(--muted)}
+#wiit-dashboard .workspace-more .menu-admin-dish-copy b{color:var(--ink)}
+#wiit-dashboard .order-more{margin-top:16px;font-size:11px;color:var(--muted)}
+#wiit-dashboard .order-more summary{cursor:pointer}
+#wiit-dashboard .reference-pagination{margin-top:20px}
+#wiit-dashboard .reference-cancel-form{margin-top:16px}
+#wiit-dashboard .reference-cancel-form .text-button{margin-top:12px}
+#wiit-dashboard .pos-app{--pos-accent:var(--button);--pos-border:var(--line);--pos-card:var(--panel);background:transparent;color:var(--ink);padding:0;max-width:none;font-family:var(--font)}
+#wiit-dashboard .pos-header{margin:0 0 20px}
+#wiit-dashboard .pos-header>div{display:none}
+#wiit-dashboard .pos-panel{background:var(--panel);border-color:var(--line);border-radius:15px;color:var(--ink)}
+#wiit-dashboard .pos-tabs{background:var(--blue-fill)}
+#wiit-dashboard .pos-app button{color:var(--ink);background:var(--panel);border-color:var(--line);border-radius:9px}
+#wiit-dashboard .pos-app :is(.pos-primary,.pos-tabs button[aria-current=page]){background:var(--button);color:var(--button-text);border-color:var(--button)}
+#wiit-dashboard .pos-app :is(p,.pos-small,.pos-eyebrow){color:var(--muted)}
+#wiit-dashboard .pos-app :is(input,select,textarea){background:var(--panel);color:var(--ink);border-color:var(--line)}
+#wiit-dashboard .live-route :is(.analytics-page,.menu-admin-page,.settings-page,.team-page,.employees-page,.menu-template-gallery,.loyalty-admin-page,.pos-page,.table-access-page){background:transparent;color:var(--ink);padding:0;margin:0;max-width:none;min-height:0;font-family:var(--font)}
+#wiit-dashboard .live-route :is(.analytics-header,.menu-admin-topbar,.settings-topbar,.settings-header,.team-header,.employees-header,.loyalty-admin-header)>div:first-child> :is(a,h1,p){display:none}
+#wiit-dashboard .live-route :is(.analytics-header,.menu-admin-topbar,.settings-topbar,.settings-header,.team-header,.employees-header,.loyalty-admin-header){margin:0 0 20px;padding:0;border:0;background:transparent;min-height:0}
+#wiit-dashboard .live-route :is(.analytics-panel,.menu-editor-card,.category-block,.settings-card,.order-card,.employee-card,.team-card,.loyalty-admin-panel,.pos-panel,.table-access-card):where(:not(.reference-surface *)){background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow)}
+#wiit-dashboard .live-route :is(input,select,textarea):where(:not(.reference-surface *)){background:var(--panel);color:var(--ink);border-color:var(--line);font-family:var(--font);font-size:14px}
+#wiit-dashboard .live-route :is(.save-button,.primary-button,.primary-button-large){background:var(--button);color:var(--button-text);border-color:var(--button);border-radius:9px;font-size:14px;font-weight:550}
+#wiit-dashboard .live-route :is(.outline-button,.outline-button-large,.secondary-button){background:var(--panel);color:var(--ink);border-color:var(--line);border-radius:9px;font-size:14px}
+#wiit-dashboard .live-route :is(.muted,.helper-copy){color:var(--muted)}
