@@ -72,6 +72,7 @@ test('owner billing routes reject anonymous and cross-origin writes and use the 
 test('checkout creates provider orders from stored invoice amounts and ignores client amount claims', async () => {
   const calls = [], external = []
   const api = load('app/api/public/billing/checkout/route.ts', {
+    '@/lib/service-access': { requireService: async () => null },
     '@/lib/menu-api': { rejectUnsafeRequest: () => null },
     '@/lib/rate-limit-server': { enforceRateLimit: async () => null, ipRateRule: () => ({}) },
     '@/lib/pos-payments': { ...payments, merchantFor: () => account, provider: async (a, p, body) => { external.push(body); return { id: 'order_created', amount: 11800, currency: 'INR' } } },

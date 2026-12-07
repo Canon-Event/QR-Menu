@@ -93,16 +93,17 @@ export default function DashboardRouteShell({ children, identity = fallback }: {
     }
   }
   if (fullScreen) return children
-  return <div id="wiit-dashboard" ref={root} onClick={click}>
+  // Browser extensions can add attributes to this shell before React hydrates it.
+  return <div id="wiit-dashboard" ref={root} onClick={click} suppressHydrationWarning>
     <a className="skip" href="#main">Skip to dashboard</a>
     <div className="drawer-shade" id="drawer-shade" hidden={!drawer} onClick={() => { setDrawer(false); root.current?.querySelector<HTMLElement>('#mobile-menu')?.focus() }} />
-    <div className="reference-slot" dangerouslySetInnerHTML={{ __html: sidebar }} />
+    <div className="reference-slot" suppressHydrationWarning dangerouslySetInnerHTML={{ __html: sidebar }} />
     <div className="workspace">
-      <div className="reference-slot" dangerouslySetInnerHTML={{ __html: topbar }} />
+      <div className="reference-slot" suppressHydrationWarning dangerouslySetInnerHTML={{ __html: topbar }} />
       <main id="main" tabIndex={-1}>
-        {pathname !== '/dashboard' && <div className="reference-slot" dangerouslySetInnerHTML={{ __html: headingMarkup(identity, view) }} />}
+        {pathname !== '/dashboard' && <div className="reference-slot" suppressHydrationWarning dangerouslySetInnerHTML={{ __html: headingMarkup(identity, view) }} />}
         <div className={pathname === '/dashboard' ? 'reference-slot' : 'live-route'}>{children}</div>
-        <div className="reference-slot" dangerouslySetInnerHTML={{ __html: referenceMarkup.footer.replace('Sample restaurant data · Changes reset on reload', 'Your restaurant workspace · WIIT') }} />
+        <div className="reference-slot" suppressHydrationWarning dangerouslySetInnerHTML={{ __html: referenceMarkup.footer.replace('Sample restaurant data · Changes reset on reload', 'Your restaurant workspace · WIIT') }} />
       </main>
     </div>
     <WorkspaceDialog state={dialog} identity={identity} onClose={() => { setDialog(null); opener.current?.focus() }} onSaved={message => { setDialog(null); notify(message); router.refresh(); opener.current?.focus(); window.dispatchEvent(new Event('wiit:menu-updated')) }} />

@@ -1,3 +1,4 @@
+import VisitSources from '@/components/dashboard/VisitSources'
 import { requireService } from '@/lib/service-access'
 import ServiceUnavailable from '@/components/dashboard/ServiceUnavailable'
 import Link from 'next/link'
@@ -7,7 +8,7 @@ import { formatCurrency } from '@/lib/currency'
 import { financialSummary } from '@/lib/reporting'
 import { money } from '@/lib/pos'
 
-export default async function AnalyticsPage() {
+export default async function AnalyticsPage({ searchParams }: { searchParams: Promise<{ from?: string; to?: string }> }) {
   const supabase = await createSupabaseServerClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) redirect('/login?next=/dashboard/analytics')
@@ -38,6 +39,7 @@ export default async function AnalyticsPage() {
   }
   const top = Array.from(popular.entries()).sort((a, b) => b[1].quantity - a[1].quantity).slice(0, 8)
 
+  const range = await searchParams
   return <main className="analytics-page">
     <header className="analytics-header"><div><Link href="/dashboard">&lt;- Dashboard</Link><h1>Analytics</h1><p>{isSamplePreview ? 'Sample performance for the last 30 days.' : 'Real performance for the last 30 days.'}</p></div><Link href="/dashboard/orders">Manage orders -&gt;</Link></header>
     {isSamplePreview && <p className="dashboard-sample-note">Sample data preview · your live data is unchanged</p>}
@@ -49,6 +51,6 @@ export default async function AnalyticsPage() {
     </section>
     <p className="dashboard-sample-note">Order activity includes unpaid orders. Payments received exclude processed refunds and include GST. Outstanding balances below cover all issued invoices.</p>
     {summary ? <section className="analytics-metrics"><div><small>Payments received</small><b>{money(summary.collected_paise)}</b></div><div><small>Refunds processed</small><b>{money(summary.refunded_paise)}</b></div><div><small>Outstanding invoices · all time</small><b>{money(summary.outstanding_paise)}</b></div><div><small>Overpayments to refund</small><b>{money(summary.overpaid_paise)}</b></div></section> : <p role="status">Payment reporting is unavailable. Activate the billing and reporting migrations to see verified collections.</p>}
-    <section className="analytics-panel"><h2>Most ordered dishes</h2>{top.length ? <div className="popular-table">{top.map(([name, stats], index) => <div key={name}><span>{index + 1}</span><b>{name}</b><small>{stats.quantity} ordered</small><strong>{formatCurrency(stats.revenue, restaurant.currency)} ordered value</strong></div>)}</div> : <div className="menu-empty"><b>No order activity yet.</b><p>Dishes will appear after customer orders.</p></div>}</section>
+    <VisitSources restaurantId={restaurant.id} from={range.from} to={range.to} /><section className="analytics-panel"><h2>Most ordered dishes</h2>{top.length ? <div className="popular-table">{top.map(([name, stats], index) => <div key={name}><span>{index + 1}</span><b>{name}</b><small>{stats.quantity} ordered</small><strong>{formatCurrency(stats.revenue, restaurant.currency)} ordered value</strong></div>)}</div> : <div className="menu-empty"><b>No order activity yet.</b><p>Dishes will appear after customer orders.</p></div>}</section>
   </main>
 }

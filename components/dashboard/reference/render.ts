@@ -1,7 +1,7 @@
 import { referenceMarkup } from './markup'
 
 export const dashboardViews = {
-  overview: ['Overview', '/dashboard'], tables: ['Table verification', '/dashboard/table-access'],
+  signs: ['Signs & NFC', '/dashboard/signs'], overview: ['Overview', '/dashboard'], tables: ['Table verification', '/dashboard/table-access'],
   billing: ['Billing & POS', '/dashboard/billing'], import: ['Menu photo import', '/dashboard/ai-menu'],
   orders: ['Orders', '/dashboard/orders'], loyalty: ['Loyalty & rewards', '/dashboard/loyalty'],
   analytics: ['Analytics', '/dashboard/analytics'], templates: ['Menu templates', '/dashboard/templates'],

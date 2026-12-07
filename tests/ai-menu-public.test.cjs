@@ -7,6 +7,7 @@ test('basic public menu uses saved styles and dishes while keeping customer orde
     const q={select:()=>q,eq:()=>q,order:()=>q,single:async()=>({data:menu.restaurant}),maybeSingle:async()=>({data:null}),then:(resolve,reject)=>Promise.resolve({data:table==='categories'?menu.categories:table==='dishes'?menu.dishes:[]}).then(resolve,reject)};return q
   }
   const page=loadServer('app/menu/[slug]/page.tsx',{
+    '@/lib/service-access':{getServiceAccess:async()=>({enabled:true,features:{digital_menu:true,orders:true,photos:true,videos:true,models_3d:true}})},
     '@/lib/supabase-server':{createSupabaseServerClient:async()=>({from:query})},
     '@/components/menu/CustomerMenuActions':props=>{seen.push(props);return React.createElement('div',{'data-order-controls':'present'})},
   }).default
@@ -23,6 +24,7 @@ test('existing template route keeps its renderer unless basic presentation is ex
     const q={select:()=>q,eq:()=>q,order:()=>q,single:async()=>({data:menu.restaurant}),maybeSingle:async()=>({data:null}),then:(resolve,reject)=>Promise.resolve({data:table==='categories'?menu.categories:table==='dishes'?menu.dishes:[]}).then(resolve,reject)};return q
   }
   const page=loadServer('app/menu/[slug]/page.tsx',{
+    '@/lib/service-access':{getServiceAccess:async()=>({enabled:true,features:{digital_menu:true,orders:true,photos:true,videos:true,models_3d:true}})},
     '@/lib/supabase-server':{createSupabaseServerClient:async()=>({from:query})},
     '@/components/menu/MenuDocument':()=>{templateRendered++;return React.createElement('div',null,'Current template')},
     '@/components/menu/BasicMenu':()=>{basicRendered++;return React.createElement('div',null,'Basic menu')},

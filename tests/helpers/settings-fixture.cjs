@@ -21,7 +21,7 @@ function settingsFixture(initial={}) {
     if(cache.has(filename))return cache.get(filename).exports
     const module={exports:{}};cache.set(filename,module)
     const code=ts.transpileModule(fs.readFileSync(filename,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,esModuleInterop:true}}).outputText
-    const resolve=name=>name==='@/lib/supabase-server'?{createSupabaseServerClient:async()=>db}:name.startsWith('@/')?load(name.slice(2)):name.startsWith('.')?load(path.resolve(path.dirname(filename),name)):require(name)
+    const resolve=name=>name==='@/lib/service-access'?{requireService:async()=>null}:name==='@/lib/supabase-server'?{createSupabaseServerClient:async()=>db}:name.startsWith('@/')?load(name.slice(2)):name.startsWith('.')?load(path.resolve(path.dirname(filename),name)):require(name)
     Function('exports','require','module',code)(module.exports,resolve,module)
     return module.exports
   }

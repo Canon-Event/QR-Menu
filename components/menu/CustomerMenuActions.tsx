@@ -1,5 +1,6 @@
 'use client'
 
+import { visitSource } from '@/lib/signs'
 import { FormEvent, useEffect, useMemo, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import type { Dish, Restaurant } from '@/types'
@@ -7,7 +8,7 @@ import { formatCurrency } from '@/lib/currency'
 import { pendingOrder, type PendingOrder } from '@/lib/order-request'
 import { TableVerification, useTableVerification } from './TableVerification'
 
-export default function CustomerMenuActions({ restaurant, dishes, tableScan = null }: { restaurant: Restaurant; dishes: Dish[]; tableScan?: string | null }) {
+export default function CustomerMenuActions({ restaurant, dishes, tableScan = null, source }: { restaurant: Restaurant; dishes: Dish[]; tableScan?: string | null; source?: string }) {
   const router = useRouter()
   const [open, setOpen] = useState(false)
   const [cart, setCart] = useState<Record<string, number>>({})
@@ -21,8 +22,8 @@ export default function CustomerMenuActions({ restaurant, dishes, tableScan = nu
   useEffect(() => {
     const key = 'qrmenu-visitor-id'; let session = crypto.randomUUID()
     try { session = localStorage.getItem(key) || session; localStorage.setItem(key, session) } catch { /* Browsing works with disabled storage. */ }
-    fetch('/api/public/visit', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ slug: restaurant.slug, session }), keepalive: true }).catch(() => {})
-  }, [restaurant.slug])
+    fetch('/api/public/visit', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ slug: restaurant.slug, session, source: visitSource(source) }), keepalive: true }).catch(() => {})
+  }, [restaurant.slug, source])
   const count = Object.values(cart).reduce((sum, qty) => sum + qty, 0)
   const total = useMemo(() => dishes.reduce((sum, dish) => sum + Number(dish.price) * (cart[dish.id] || 0), 0), [cart, dishes])
   function change(id: string, amount: number) { setCart(current => { const quantity = Math.max(0, Math.min(99, (current[id] || 0) + amount)); const next = { ...current }; if (quantity) next[id] = quantity; else delete next[id]; return next }) }

@@ -12,11 +12,15 @@ export const metadata: Metadata = {
 }
 export const viewport: Viewport = { themeColor: '#0c1523' }
 
+// Match the browser's HTML parser, which converts CRLF and CR to LF.
+const normalizedHomeMarkup = homeMarkup.replace(/\r\n?/g, '\n')
+
 // Server rendered approved HTML; the imported runtime enhances the original demos.
 export default function HomePage() {
   return <>
     <script id="wiit-home-theme-init" dangerouslySetInnerHTML={{ __html: "(()=>{let theme='dark';try{if(localStorage.getItem('wiit-home-theme')==='light')theme='light'}catch{}document.documentElement.dataset.theme=theme})()" }} />
-    <div id="wiit-home-page" className="hydrilla-design" data-hero-theme="dark" dangerouslySetInnerHTML={{ __html: homeMarkup }} />
+    {/* Extensions may add attributes to this static wrapper before hydration. */}
+    <div id="wiit-home-page" className="hydrilla-design" data-hero-theme="dark" suppressHydrationWarning dangerouslySetInnerHTML={{ __html: normalizedHomeMarkup }} />
     <HomeRuntime />
   </>
 }

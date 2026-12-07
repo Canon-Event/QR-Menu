@@ -1,3 +1,4 @@
+import { visitSource } from '@/lib/signs'
 import { createRateLimiter, clientIp } from '@/lib/request-security'
 import { rejectUnsafeRequest } from '@/lib/menu-api'
 import { readJsonBody } from '@/lib/request-security'
@@ -22,6 +23,6 @@ export async function POST(request: Request) {
   if (!restaurant) return NextResponse.json({ error: 'Menu not found.' }, { status: 404 })
   const ip = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 'unknown'
   const sessionKey = createHash('sha256').update(`${session}:${ip}:${process.env.SUPABASE_SERVICE_ROLE_KEY.slice(0, 12)}`).digest('hex')
-  await admin.from('menu_visits').upsert({ restaurant_id: restaurant.id, session_key: sessionKey, visited_on: new Date().toISOString().slice(0, 10) }, { onConflict: 'restaurant_id,session_key,visited_on', ignoreDuplicates: true })
+  await admin.from('menu_visits').upsert({ restaurant_id: restaurant.id, source: visitSource(body.source), session_key: sessionKey, visited_on: new Date().toISOString().slice(0, 10) }, { onConflict: 'restaurant_id,session_key,visited_on', ignoreDuplicates: true })
   return NextResponse.json({ ok: true })
 }

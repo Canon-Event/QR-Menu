@@ -12,7 +12,7 @@ function loadTypeScript(file) {
   const output = ts.transpileModule(fs.readFileSync(filename, 'utf8'), {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX, esModuleInterop: true },
   }).outputText
-  const resolve = name => name.startsWith('@/') ? loadTypeScript(name.slice(2)) : name.startsWith('.') ? loadTypeScript(path.resolve(path.dirname(filename), name)) : require(name)
+  const resolve = name => name === 'server-only' ? {} : name.startsWith('@/') ? loadTypeScript(name.slice(2)) : name.startsWith('.') ? loadTypeScript(path.resolve(path.dirname(filename), name)) : require(name)
   Function('exports', 'require', 'module', '__filename', '__dirname', output)(module.exports, resolve, module, filename, path.dirname(filename))
   return module.exports
 }

@@ -14,7 +14,7 @@ import { getServiceAccess } from '@/lib/service-access'
 
 interface Props {
   params: Promise<{ slug: string }>
-  searchParams?: Promise<{ table?: string }>
+  searchParams?: Promise<{ table?: string; src?: string }>
 }
 
 async function getMenuData(slug: string): Promise<MenuData | null> {
@@ -70,7 +70,7 @@ export default async function MenuPage({ params, searchParams }: Props) {
   const menu = restaurant.menu_presentation === 'basic' ? <BasicMenu data={data} /> : ['A', 'B', 'C', 'D'].includes(restaurant.template) ? <MenuDocument data={data} /> : restaurant.tier === 3 ? <MenuTier3 data={data} /> : restaurant.tier === 2 ? <MenuTier2 data={data} /> : <MenuTier1 data={data} />
   const fontStylesheet = googleFontStylesheetUrl(design.font)
   const tableScan = (await searchParams)?.table || null
-  return <div className={`menu-theme menu-theme-${restaurant.template.toLowerCase()}`} style={menuDesignVariables(design, restaurant.template) as React.CSSProperties}>{fontStylesheet && <link rel="stylesheet" href={fontStylesheet} />}{loyaltyProgram && (loyaltyProgram.enabled || loyaltyProgram.launched_at) && <CustomerRewards restaurant={restaurant} initialProgram={loyaltyProgram as LoyaltyProgram} />}{menu}<CustomerMenuActions restaurant={restaurant} dishes={data.dishes} tableScan={tableScan} /></div>
+  return <div className={`menu-theme menu-theme-${restaurant.template.toLowerCase()}`} style={menuDesignVariables(design, restaurant.template) as React.CSSProperties}>{fontStylesheet && <link rel="stylesheet" href={fontStylesheet} />}{loyaltyProgram && (loyaltyProgram.enabled || loyaltyProgram.launched_at) && <CustomerRewards restaurant={restaurant} initialProgram={loyaltyProgram as LoyaltyProgram} />}{menu}<CustomerMenuActions restaurant={restaurant} dishes={data.dishes} tableScan={tableScan} source={(await searchParams)?.src} /></div>
 }
 
 export async function generateMetadata({ params }: Props) {

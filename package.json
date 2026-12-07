@@ -4,6 +4,8 @@
   "private": true,
   "packageManager": "pnpm@11.24.0",
   "scripts": {
+    "test:nfc": "node --test tests/nfc.test.cjs",
+    "test:nfc:browser": "node tests/nfc-browser-qa.cjs",
     "dev": "node scripts/prepare-menu-ocr.cjs && next dev",
     "build": "node scripts/prepare-menu-ocr.cjs && next build",
     "start": "next start",

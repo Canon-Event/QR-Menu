@@ -86,3 +86,7 @@ The photo studio includes five design presets, colours, background effects, layo
 ## Restaurant notifications
 
 Persistent role-scoped alerts, unread history, sound preferences, kitchen/serving alerts, server reminders and optional Web Push are available across authenticated workspaces. Orders have paginated active/history lists; customer tracking updates automatically. Apply `supabase/phase-notifications.sql` after its prerequisites and configure the scheduled worker before release. See [notification setup, permissions and release guide](docs/notifications.md) for exact commands, validation results and deployment checks.
+
+## Permanent signs and NFC
+
+Manage table signs at /dashboard/signs, linked from Table verification and QR settings. Apply supabase/phase-nfc.sql after table access, then configure the production NEXT_PUBLIC_BASE_URL before printing or programming tags. See [NFC setup and operation](docs/nfc.md).

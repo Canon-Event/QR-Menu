@@ -13,6 +13,7 @@ node_modules/
 .env.*.local
 .env.*
 !.env.local.example
+!.env.example
 
 # Resumes, HTML mockups, design references, browser profiles and QA screenshots
 /artifacts/
@@ -36,7 +37,7 @@ node_modules/
 /public/assets/images/hero-reference.webp
 /public/assets/images/trust-row-reference.webp
 /public/templates/green-bistro/reference-cover.png
-
+/supabase
 # Separate local video project
 /my-video/
 

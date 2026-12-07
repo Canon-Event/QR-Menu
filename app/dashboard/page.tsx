@@ -48,5 +48,5 @@ export default async function DashboardPage() {
     dishes: (samplePreview ? sample.recentDishes : recentResult.data || []) as OverviewDish[],
     lowStockNames: ingredients.filter(item => Number(item.quantity) < Number(item.low_stock_threshold)).map(item => item.name), sample: samplePreview,
   })
-  return <div className="reference-slot" dangerouslySetInnerHTML={{ __html: header + overview }} />
+  return <div className="reference-slot" suppressHydrationWarning dangerouslySetInnerHTML={{ __html: header + overview }} />
 }

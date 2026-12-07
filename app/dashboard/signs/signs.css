@@ -1,0 +1,8 @@
+.sign-summary,.sign-actions{display:flex;gap:16px;flex-wrap:wrap;align-items:center;margin:16px 0}.sign-summary span{font-weight:600}.sign-list{display:grid;gap:20px;margin-top:24px}.sign-row{display:grid;grid-template-columns:190px minmax(0,1fr);gap:24px}.sign-row input:not([type=checkbox]){display:block;width:100%;max-width:420px;margin-top:8px}.sign-url{display:block;overflow-wrap:anywhere;font-size:13px}.sign-row input[type=checkbox]{margin-right:6px}.sign-actions button,.sign-actions a{min-height:40px;display:inline-flex;align-items:center}.sign-row img{background:white;border-radius:8px}@media(max-width:600px){.sign-row{grid-template-columns:1fr}.sign-row img{width:144px;height:144px}}
+#wiit-dashboard .sign-actions button,#wiit-dashboard .sign-row form button{border:1px solid var(--line,#ccd5e2);border-radius:8px;padding:8px 12px;background:var(--panel,#fff);color:inherit;cursor:pointer;font:inherit;transition:background .15s,transform .15s}
+.sign-actions button:hover,.sign-row form button:hover{background:var(--panel-soft,#edf3fc)}
+.sign-actions button:active,.sign-row form button:active{transform:translateY(1px)}
+.sign-actions button:disabled,.sign-row form button:disabled{opacity:.5;cursor:wait}
+.sign-actions a{text-decoration:underline;text-underline-offset:3px}
+.sign-row input:not([type=checkbox]){border:1px solid var(--line,#ccd5e2);border-radius:8px;padding:10px;background:var(--panel,#fff);color:inherit;font:inherit;margin-bottom:8px}
+.sign-row :is(button,a,input):focus-visible,.sign-actions button:focus-visible{outline:2px solid #2867c8;outline-offset:3px}

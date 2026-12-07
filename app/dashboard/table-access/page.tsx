@@ -9,5 +9,5 @@ export default async function TableAccessPage() {
   if (!user) redirect('/login?next=/dashboard/table-access')
   const { data } = await client.from('restaurants').select('id').eq('owner_id', user.id).limit(1).maybeSingle()
   if (!data) redirect('/dashboard/setup')
-  return <main className="pos-app"><header className="pos-header"><div><p className="pos-eyebrow">Guest access</p><h1>Table verification</h1><p>Approve guest phones in person before they can order.</p></div><Link href="/dashboard/billing?tab=Tables">Manage tables →</Link></header><TableAccessPanel restaurantId={data.id} /></main>
+  return <main className="pos-app"><header className="pos-header"><div><p className="pos-eyebrow">Guest access</p><h1>Table verification</h1><p>Approve guest phones in person before they can order.</p></div><Link href="/dashboard/billing?tab=Tables">Manage tables →</Link></header><p><Link href="/dashboard/signs">Signs &amp; NFC</Link></p><TableAccessPanel restaurantId={data.id} /></main>
 }

@@ -50,7 +50,7 @@ export default function WorkspaceDialog({ state, identity, onClose, onSaved }: {
   }
   const title = state?.kind === 'dish' ? state.dish ? 'Edit dish' : 'Add a new dish' : state?.kind === 'stock' ? 'Update stock' : state?.kind === 'template' ? templates.find(item => item.id === state.id)?.name : state?.kind === 'notifications' ? 'Notifications' : 'Your restaurant'
   return <dialog id="modal" ref={modal} aria-labelledby="modal-title" onCancel={event => { event.preventDefault(); close() }} onClick={event => { if (event.target === modal.current) { const box = modal.current.getBoundingClientRect(); if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) close() } }}>
-    <div className="modal-top"><div><span className="overline">Your workspace</span><h2 id="modal-title">{title}</h2></div><button className="icon-button" type="button" aria-label="Close dialog" disabled={busy} onClick={close}><X size={20} strokeWidth={1.7} /></button></div>
+    <div className="modal-top"><div suppressHydrationWarning><span className="overline">Your workspace</span><h2 id="modal-title" suppressHydrationWarning>{title}</h2></div><button className="icon-button" type="button" aria-label="Close dialog" disabled={busy} onClick={close}><X size={20} strokeWidth={1.7} /></button></div>
     <div id="modal-body">
       {state?.kind === 'dish' && <form id="workspace-dish-form" key={state.dish?.id || 'new'} onSubmit={saveDish}><fieldset disabled={busy} className="dashboard-dialog-fields">
         <div className="field"><label htmlFor="workspace-dish-name">Dish name</label><input id="workspace-dish-name" name="name" defaultValue={state.dish?.name || ''} maxLength={120} required autoFocus /></div>

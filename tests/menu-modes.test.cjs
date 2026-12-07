@@ -10,6 +10,7 @@ function loadRoute(file, dependencies) {
   const module = { exports: {} }
   const requireDependency = name => {
     if (Object.hasOwn(dependencies, name)) return dependencies[name]
+    if (name === '@/lib/service-access') return { requireService: async () => null }
     if (name.startsWith('@/')) throw new Error(`Unexpected dependency: ${name}`)
     return require(name)
   }
