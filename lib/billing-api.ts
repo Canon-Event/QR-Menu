@@ -14,12 +14,12 @@ export async function billingGet(request: Request, auth: BillingAuth) {
   if (error) return posError(error)
   return NextResponse.json(bill ? { bill: data } : { ...data, restaurantId: auth.restaurantId, gatewayReady: Boolean(merchantFor(auth.restaurantId)) }, { headers: { 'Cache-Control': 'no-store' } })
 }
-const actions = new Set(['settings', 'preview', 'issue', 'void', 'cash', 'refund', 'table_create', 'visit_open', 'visit_assign', 'visit_transfer', 'visit_close', 'kitchen_send', 'kitchen_move', 'close_day'])
+const actions = new Set(['clean', 'stock_review', 'settings', 'preview', 'issue', 'void', 'cash', 'refund', 'table_create', 'visit_open', 'visit_assign', 'visit_transfer', 'visit_close', 'kitchen_send', 'kitchen_move', 'close_day'])
 export async function billingPost(request: Request, auth: BillingAuth) {
   const unsafe = rejectUnsafeRequest(request); if (unsafe) return unsafe
   const body = await readJsonBody(request)
   if (!body || !actions.has(body.action) || !body.data || typeof body.data !== 'object' || Array.isArray(body.data)) return NextResponse.json({ error: 'Invalid billing request.' }, { status: 400 })
-  for (const field of ['bill_id', 'payment_id', 'table_id', 'visit_id', 'order_id', 'ticket_id', 'request_key']) if (field in body.data && !UUID.test(body.data[field])) return NextResponse.json({ error: 'Invalid record reference.' }, { status: 400 })
+  for (const field of ['id', 'bill_id', 'payment_id', 'table_id', 'visit_id', 'order_id', 'ticket_id', 'request_key']) if (field in body.data && !UUID.test(body.data[field])) return NextResponse.json({ error: 'Invalid record reference.' }, { status: 400 })
   for (const field of ['amount_paise', 'discount_paise', 'opening_paise', 'counted_paise']) if (field in body.data && (!Number.isSafeInteger(body.data[field]) || body.data[field] < 0 || body.data[field] > 1_000_000_000)) return NextResponse.json({ error: 'Invalid amount.' }, { status: 400 })
   if (['issue', 'cash', 'refund'].includes(body.action) && !UUID.test(body.data.request_key || '')) return NextResponse.json({ error: 'A request key is required.' }, { status: 400 })
   if (body.action === 'refund') {
@@ -30,6 +30,7 @@ export async function billingPost(request: Request, auth: BillingAuth) {
   }
   const { data, error } = await auth.supabase.rpc('pos_owner_action', { p_restaurant_id: auth.restaurantId, p_action: body.action, p_data: body.data })
   if (error) return posError(error)
+  if (data?.http_status) return NextResponse.json({ error: data.error }, { status: data.http_status })
   if (body.action === 'refund' && data.method === 'razorpay' && data.state !== 'processed') {
     if (data.state === 'failed') return NextResponse.json({ error: 'The provider rejected that refund request. Submit a new request to try again.' }, { status: 409 })
     try { await reconcileRefund(auth.restaurantId, data) }

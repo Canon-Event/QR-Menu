@@ -1,3 +1,4 @@
+import { printedMenuFolders } from '@/lib/template-catalog'
 import { redirect } from 'next/navigation'
 import { createSupabaseServerClient } from '@/lib/supabase-server'
 import MenuManager from '@/components/dashboard/MenuManager'
@@ -11,7 +12,7 @@ export default async function MenuManagementPage({ searchParams }: { searchParam
   const supabase = await createSupabaseServerClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) redirect('/login?next=/dashboard/menu')
-  const { data: restaurant } = await supabase.from('restaurants').select('id, name, slug').eq('owner_id', user.id).limit(1).maybeSingle()
+  const { data: restaurant } = await supabase.from('restaurants').select('id, name, slug, template, currency').eq('owner_id', user.id).limit(1).maybeSingle()
   if (!restaurant) redirect('/dashboard/setup')
   if(await requireService(restaurant.id,'digital_menu'))return <ServiceUnavailable service="digital_menu"/>
 
@@ -26,7 +27,8 @@ export default async function MenuManagementPage({ searchParams }: { searchParam
     showIngredients ? supabase.from('ingredients').select('*').eq('restaurant_id', restaurant.id).order('name') : Promise.resolve({ data: [] }),
     showIngredients ? supabase.from('dish_ingredients').select('*').eq('restaurant_id', restaurant.id) : Promise.resolve({ data: [] }),
   ])
-  const isSamplePreview = !categories?.length && !dishes?.length
+  const printedFolder = printedMenuFolders[restaurant.template]
+  const isSamplePreview = !printedFolder && !categories?.length && !dishes?.length
   const sample = createDashboardSampleData()
   const displayCategories = isSamplePreview
     ? sample.categories.map((category) => ({ ...category, restaurant_id: restaurant.id }))
@@ -46,5 +48,5 @@ export default async function MenuManagementPage({ searchParams }: { searchParam
     return <IngredientsManager initialIngredients={displayIngredients as Ingredient[]} initialLinks={displayLinks as DishIngredient[]} dishes={displayDishes as Dish[]} restaurantName={restaurant.name} demoMode={isSamplePreview} />
   }
 
-  return <MenuManager initialCategories={displayCategories as Category[]} initialDishes={displayDishes as Dish[]} restaurantName={restaurant.name} menuUrl={`/menu/${restaurant.slug}`} demoMode={isSamplePreview} />
+  return <MenuManager starterFolder={restaurant.currency === 'INR' ? printedFolder : undefined} initialCategories={displayCategories as Category[]} initialDishes={displayDishes as Dish[]} restaurantName={restaurant.name} menuUrl={`/menu/${restaurant.slug}`} demoMode={isSamplePreview} />
 }

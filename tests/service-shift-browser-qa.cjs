@@ -3,19 +3,25 @@
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict'),ts=require('typescript'),{randomUUID}=require('node:crypto')
 const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright'),postcss=require('postcss'),tailwind=require('tailwindcss')
 const {posDatabase}=require('./helpers/pos-database.cjs'),{paymentFixture}=require('./helpers/payment-fixture.cjs'),{loadTypeScript}=require('./helpers/load-typescript.cjs')
-const output=path.resolve('artifacts/service-shift-qa'),modules=new Map()
+const output=path.resolve(process.env.SHIFT_QA_OUTPUT || 'artifacts/service-shift-qa'),modules=new Map()
 function bundle(file){let filename=path.resolve(file);if(!path.extname(filename))filename=['.ts','.tsx'].map(e=>filename+e).find(f=>fs.existsSync(f));const id=path.relative(process.cwd(),filename).replaceAll('\\','/');if(modules.has(id))return id;modules.set(id,'');let code=ts.transpileModule(fs.readFileSync(filename,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.React,esModuleInterop:true}}).outputText;code=code.replace(/require\("([^"]+)"\)/g,(all,name)=>name.startsWith('@/')?`require(${JSON.stringify(bundle(name.slice(2)))})`:name.startsWith('.')?`require(${JSON.stringify(bundle(path.resolve(path.dirname(filename),name)))})`:all);modules.set(id,code);return id}
 async function main(){
   fs.mkdirSync(output,{recursive:true});const h=await posDatabase(),f=await paymentFixture(h),checks=[],errors=[],contexts=[]
   let browser
   try{
+    await h.db.exec('reset role')
+    await h.db.exec(fs.readFileSync('supabase/phase-floor-service.sql','utf8'))
+    await h.db.exec(fs.readFileSync('supabase/phase-restaurant-operations.sql','utf8'))
+    const beans=randomUUID()
+    await h.db.query("insert into ingredients(id,restaurant_id,name,quantity,unit) values($1,$2,'Coffee beans',45,'g')",[beans,h.restaurant])
+    await h.db.query("insert into dish_ingredients(restaurant_id,dish_id,ingredient_id,quantity,unit) values($1,$2,$3,15,'g')",[h.restaurant,h.dish,beans])
     const roles=Object.fromEntries(['waiter','kitchen','cashier','manager'].map(r=>[r,randomUUID()]))
     await h.db.exec('reset role');await h.db.query("update restaurants set name='Service shift test restaurant',menu_mode='ordering' where id=$1",[h.restaurant])
     for(const [role,id] of Object.entries(roles))await h.db.query('insert into auth.users(id,email,email_confirmed_at) values($1,$2,now())',[id,`${role}@shift.test`])
-    await h.as(h.owner);await h.ownerAction('settings',{...h.settings,legal_name:'Service shift test restaurant'})
+    await h.as(h.owner);await h.ownerAction('settings',{...h.settings,stock_enabled:true,batch_enabled:true,floor_details_enabled:true,legal_name:'Service shift test restaurant'})
     for(const role of Object.keys(roles)){const r=await f.api.team.POST(f.request('/api/team',{action:'grant',data:{name:role,email:`${role}@shift.test`,role}}));assert.equal(r.status,200)}
     await h.as(h.owner);await h.ownerAction('table_create',{name:'Table 1',seats:4})
-    const staffId=bundle('components/staff/StaffWorkspace.tsx'),guestId=bundle('components/billing/CustomerBill.tsx')
+    const callId=bundle('components/menu/WaiterButton.tsx'),staffId=bundle('components/staff/StaffWorkspace.tsx'),guestId=bundle('components/billing/CustomerBill.tsx')
     const runtime=`const modules={${[...modules].map(([id,code])=>`${JSON.stringify(id)}:function(module,exports,require){${code}\n}`).join(',')}};const cache={};function require(id){if(id==='react')return React;if(id==='qrcode')return {toDataURL:window.makeBillQr};if(id==='next/link')return p=>React.createElement('a',p,p.children);if(id==='next/script')return function Script(p){React.useEffect(()=>{p.onReady?.()},[]);return null};if(cache[id])return cache[id].exports;const m={exports:{}};cache[id]=m;modules[id](m,m.exports,require);return m.exports;}`
     const css=(await postcss([tailwind(loadTypeScript('tailwind.config.ts').default)]).process(['globals','responsive','dashboard-shell','pos'].map(n=>fs.readFileSync(`app/${n}.css`,'utf8')).join('\n'),{from:undefined})).css+'\nbody{margin:0}:root{--font-manrope:Arial;--font-dm-serif:Georgia}'
     const react=fs.readFileSync(path.join(path.dirname(require.resolve('react/package.json')),'umd/react.development.js'),'utf8'),dom=fs.readFileSync(path.join(path.dirname(require.resolve('react-dom/package.json')),'umd/react-dom.development.js'),'utf8')
@@ -37,6 +43,8 @@ async function main(){
           const request=f.request(p+url.search,body,method)
           let response
           if(p==='/api/table-access')response=await f.api.tableStaff[method](request)
+          else if(p==='/api/public/waiter')response=await f.api.waiterCall.POST(request)
+          else if(p==='/api/staff/floor')response=await f.api.floor[method](request)
           else if(p==='/api/staff')response=await f.api.staff[method](request)
           else if(p==='/api/staff/orders'){
             if(failOrders&&method==='GET'){failOrders=false;return route.fulfill({status:503,json:{error:'Temporary network outage; current orders are still shown.'}})}
@@ -50,7 +58,9 @@ async function main(){
             return route.fulfill({status:response.status,headers:Object.fromEntries(response.headers),body:await response.text()})
           }
           let render
-          if(p.startsWith('/bill/')){
+          if(p==='/table'){
+            render=`React.createElement(require(${JSON.stringify(callId)}).default,${JSON.stringify({slug:'green-bistro',table:url.searchParams.get('scan')})})`
+          }else if(p.startsWith('/bill/')){
             const response=await f.api.publicBill.GET(request,{params:Promise.resolve({token:p.split('/').at(-1)})}),value=await response.json()
             render=`React.createElement(require(${JSON.stringify(guestId)}).default,${JSON.stringify({token:p.split('/').at(-1),initialBill:value.bill,gatewayReady:true})})`
           }else{
@@ -70,26 +80,43 @@ async function main(){
     let state=await f.runAs(h.owner,async()=>{await h.as(h.owner);return h.ownerAction('state')});assert.equal(state.orders.length,1);const staffOrder=state.orders[0]
     checks.push('Waiter seats a table and retries a committed order after a lost response; one order and one kitchen ticket exist')
     await waiter.getByRole('heading',{name:'Table guests',exact:true}).waitFor({timeout:12000});
-    const publicBody={slug:'green-bistro',idempotencyKey:randomUUID(),customerName:'QR guest',phone:'9999999999',note:'Phone order',items:[{dishId:h.dish,quantity:1}]}
+    const scan=await f.runAs(h.owner,async()=>{await h.as(h.owner);return (await h.db.query('select scan_token from pos_tables where restaurant_id=$1',[h.restaurant])).rows[0].scan_token})
+    const publicBody={tableScan:scan,slug:'green-bistro',idempotencyKey:randomUUID(),customerName:'QR guest',phone:'9999999999',note:'Phone order',items:[{dishId:h.dish,quantity:1}]}
     const submitted=await f.runAs(null,()=>f.api.publicOrders.POST(f.request('/api/public/orders',publicBody)));assert.equal(submitted.status,201)
     const replayed=await f.runAs(null,()=>f.api.publicOrders.POST(f.request('/api/public/orders',publicBody)));assert.equal(replayed.status,200)
     await waiter.getByRole('heading',{name:'QR guest',exact:true}).waitFor({timeout:12000});await waiter.getByText('Updates every 5 seconds · 2 active orders').waitFor()
     failOrders=true;await waiter.getByRole('button',{name:'Refresh orders'}).click();await waiter.getByText(/Temporary network outage/).waitFor();assert.equal(await waiter.getByRole('heading',{name:'QR guest',exact:true}).count(),1);await waiter.getByRole('button',{name:'Refresh orders'}).click();await waiter.getByText(/Temporary network outage/).waitFor({state:'hidden'})
     state=await f.runAs(h.owner,async()=>{await h.as(h.owner);return h.ownerAction('state')});const qrOrder=state.orders.find(o=>o.customer_name==='QR guest')
-    await waiter.getByRole('button',{name:'Tables',exact:true}).click();await waiter.getByLabel('Add an order').selectOption(qrOrder.id)
+    await waiter.getByRole('button',{name:'Tables',exact:true}).click();assert.ok(qrOrder.visit_id,'Table QR links the visit without manual assignment')
     await waiter.getByText('2 orders · Since',{exact:false}).waitFor()
     checks.push('Phone order retry is deduplicated; polling updates all-active counts and recovers from outages. Shared alerts are covered by notifications-browser-qa.')
     const kitchen=await pageFor('kitchen');await kitchen.getByRole('button',{name:'Start preparing'}).first().waitFor();assert.equal(await kitchen.getByRole('button',{name:'Orders',exact:true}).count(),0);assert.equal((await kitchen.locator('body').innerText()).includes('9999999999'),false)
-    for(let i=0;i<2;i++){await kitchen.getByRole('button',{name:'Start preparing'}).first().click();await kitchen.getByRole('button',{name:'Mark ready',exact:true}).first().click();await kitchen.getByRole('button',{name:'Mark served',exact:true}).first().click()}
-    await kitchen.screenshot({path:path.join(output,'kitchen.png'),fullPage:true});checks.push('Kitchen account prepares, marks ready and serves both tickets without customer contact or financial access')
-    await waiter.getByRole('button',{name:'Orders',exact:true}).click()
-    for(const o of [staffOrder,qrOrder])for(const status of ['confirmed','preparing','ready','completed']){
-      await waiter.getByLabel(`Status for order ${o.order_number}`,{exact:true}).selectOption(status)
-      await waiter.waitForFunction(({number,status})=>{const el=document.querySelector(`select[aria-label="Status for order ${number}"]`);return status==='completed'?!el:el?.value===status&&!el.disabled},{number:o.order_number,status})
+    await kitchen.getByRole('heading',{name:'Batch prep'}).waitFor()
+    const shortage=await f.runAs(null,()=>f.api.publicOrders.POST(f.request('/api/public/orders',{...publicBody,idempotencyKey:randomUUID()})))
+    assert.equal(shortage.status,409)
+    checks.push('Guest and staff retries consume three recipe portions once; a fourth portion is rejected and the kitchen sees batch prep.')
+    const caller=await pageFor('guest')
+    await caller.goto('https://shift.test/table?scan='+scan)
+    await caller.getByRole('button',{name:'Call waiter'}).click()
+    await waiter.getByRole('button',{name:'On my way'}).click()
+    await caller.getByText('Your waiter is on the way.').waitFor()
+    await waiter.getByRole('button',{name:'Mark handled'}).click()
+    await caller.getByText('Your request was handled.').waitFor()
+    await caller.getByRole('button',{name:'Request water'}).click()
+    await waiter.getByText('Table 1 · Water',{exact:true}).waitFor()
+    await caller.getByRole('button',{name:'Request bill'}).click()
+    await waiter.getByText('Table 1 · Bill',{exact:true}).waitFor()
+    for(let i=0;i<2;i++){
+      await kitchen.getByRole('button',{name:'Start preparing'}).first().click()
+      await kitchen.getByRole('button',{name:'Mark ready',exact:true}).first().click()
+      await waiter.getByRole('button',{name:'Mark served',exact:true}).first().click()
     }
+    await kitchen.screenshot({path:path.join(output,'kitchen.png'),fullPage:true})
+    checks.push('Guest called from an open table, waiter acknowledged and resolved it. Kitchen marked ready and waiter served each order.')
+    await waiter.getByRole('button',{name:'Orders',exact:true}).click()
     await waiter.getByRole('button',{name:'Completed & cancelled',exact:true}).click()
     for(const o of [staffOrder,qrOrder]){const select=waiter.getByLabel(`Status for order ${o.order_number}`,{exact:true});await select.waitFor();assert.equal(await select.inputValue(),'completed');assert.equal(await select.isDisabled(),true)}
-    checks.push('Waiter advances both orders through valid service statuses to completed; each change is versioned and audited')
+    checks.push('Kitchen and waiter actions advance both orders to completed; each change is versioned and audited')
     await waiter.getByRole('button',{name:'Tables',exact:true}).click()
     const cashier=await pageFor('cashier');await cashier.getByRole('button',{name:'Billing',exact:true}).click();await cashier.getByRole('navigation',{name:'Billing sections'}).getByRole('button',{name:'Tables',exact:true}).click();await cashier.getByRole('button',{name:'Build table bill'}).click();await cashier.getByRole('button',{name:'Preview total'}).click();await cashier.getByText('Calculated total').waitFor();await cashier.getByRole('button',{name:'Issue invoice'}).click();await cashier.getByRole('heading',{name:'Payment record'}).waitFor()
     await cashier.getByLabel('Cash applied to bill').fill('100');await cashier.getByRole('button',{name:'Record cash',exact:true}).click();await cashier.locator('.pos-ledger-row').filter({hasText:'Cash'}).waitFor();assert.equal(await cashier.getByRole('button',{name:'Request refund'}).count(),0)
@@ -104,8 +131,11 @@ async function main(){
     assert.equal(Number(financials.collected_paise),35400);assert.equal(Number(financials.refunded_paise),1800);assert.equal(Number(financials.net_collected_paise),33600);assert.equal(Number(financials.net_invoiced_paise),33600);assert.equal(Number(financials.outstanding_paise),0);assert.equal(Number(financials.overpaid_paise),0)
     const closing=await f.runAs(roles.manager,async()=>{await h.as(roles.manager);return h.ownerAction('state')})
     assert.equal(Number(closing.report.closing.expected_paise),60000);assert.equal(Number(closing.report.closing.counted_paise),60000)
-    const events=await f.runAs(h.owner,async()=>{await h.as(h.owner);return h.db.query('select * from order_events where restaurant_id=$1',[h.restaurant])});assert.equal(events.rows.length,8)
-    await waiter.getByRole('button',{name:'Close visit'}).click();await waiter.getByText('Available',{exact:true}).waitFor()
+    const events=await f.runAs(h.owner,async()=>{await h.as(h.owner);return h.db.query('select * from order_events where restaurant_id=$1',[h.restaurant])});assert.equal(events.rows.length,6)
+    await waiter.getByRole('button',{name:'Close visit'}).click();await waiter.getByText('Needs cleaning',{exact:true}).first().waitFor()
+    await waiter.locator('.pos-table').getByRole('button',{name:'Mark clean'}).click()
+    await waiter.getByText('Available',{exact:true}).waitFor()
+    checks.push('Water and bill requests are separately visible to waiters. Closing the table requires cleaning before reseating.')
     checks.push('Cashier refund is rejected; manager refunds ₹18 online once, creates a credit note and closes ₹600 cash including ₹500 opening; net receipts and sales both equal ₹336')
     for(const [role,page] of [['waiter',waiter],['cashier',cashier],['manager',manager],['kitchen',kitchen],['guest',guest]]){await page.setViewportSize({width:390,height:844});await page.evaluate(()=>document.documentElement.classList.add('dark'));assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),`${role} mobile overflow`);await page.screenshot({path:path.join(output,`${role}-mobile-dark.png`),fullPage:true})}
     const revoked=await f.runAs(h.owner,()=>f.api.team.POST(f.request('/api/team',{action:'revoke',data:{user_id:roles.waiter}})));assert.equal(revoked.status,200)
@@ -116,5 +146,3 @@ async function main(){
   finally{await browser?.close();await f.close();await h.db.close()}
 }
 main().catch(error=>{console.error(error);process.exitCode=1})
-
-

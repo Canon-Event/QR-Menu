@@ -1,8 +1,9 @@
 import { resolveMenuDesign } from './menu-design'
 
-export const MENU_FONT_KEYS = ['serif', 'sans', 'display', 'playfair', 'cinzel', 'cormorant', 'poppins', 'great-vibes', 'kalam', 'patrick-hand', 'bodoni-moda'] as const
+export const MENU_FONT_KEYS = ['serif', 'sans', 'display', 'playfair', 'cinzel', 'cormorant', 'poppins', 'great-vibes', 'kalam', 'patrick-hand', 'bodoni-moda', 'eb-garamond'] as const
 
 export function menuFontVariable(font?: string) {
+  if (font === 'eb-garamond') return '"Menu Garamond", Georgia, serif'
   if (font === 'serif') return 'Georgia, serif'
   if (font === 'sans') return 'var(--font-manrope, Arial), sans-serif'
   if (font === 'display') return 'var(--font-dm-serif)'

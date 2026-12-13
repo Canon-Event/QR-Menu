@@ -14,6 +14,7 @@ export function indiaDate(now = new Date()) {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata', year: 'numeric', month: '2-digit', day: '2-digit' }).format(now)
 }
 export type PosSettings = {
+  stock_enabled?: boolean; batch_enabled?: boolean; floor_details_enabled?: boolean
   enabled: boolean; kitchen_enabled: boolean; legal_name: string; address: string; state_code: string; gstin: string
   tax_status: 'unregistered' | 'composition' | 'regular'; restaurant_class: 'standard' | 'specified'; price_mode: 'inclusive' | 'exclusive'; sac: string
 }

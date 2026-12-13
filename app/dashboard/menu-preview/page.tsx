@@ -1,3 +1,4 @@
+import { menuTemplateIds } from '@/lib/template-catalog'
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { createSupabaseServerClient } from '@/lib/supabase-server'
@@ -13,7 +14,7 @@ export default async function DashboardMenuPreview({ searchParams }: { searchPar
   if (!user) redirect('/login?next=/dashboard/templates')
   const { data: restaurant } = await supabase.from('restaurants').select('*').eq('owner_id', user.id).limit(1).maybeSingle()
   if (!restaurant) redirect('/dashboard/setup')
-  const template = ['A', 'B', 'C', 'D'].includes(params.template || '') ? params.template! : restaurant.template
+  const template = menuTemplateIds.includes(params.template || '') ? params.template! : restaurant.template
   const [{ data: categories }, { data: dishes }, { data: addons }] = thumbnail ? [{ data: [] }, { data: [] }, { data: [] }] : await Promise.all([
     supabase.from('categories').select('*').eq('restaurant_id', restaurant.id).order('sort_order'),
     supabase.from('dishes').select('*').eq('restaurant_id', restaurant.id).eq('is_available', true).order('sort_order'),

@@ -1,3 +1,4 @@
+import { menuTemplateIds } from '@/lib/template-catalog'
 import { readJsonBody } from '@/lib/request-security'
 import { NextResponse } from 'next/server'
 import { createSupabaseServerClient } from '@/lib/supabase-server'
@@ -15,7 +16,7 @@ export async function POST(request: Request) {
   const name = typeof body?.name === 'string' ? body.name.trim() : ''
   const slug = typeof body?.slug === 'string' ? body.slug.trim().toLowerCase() : ''
   const logoUrl = typeof body?.logoUrl === 'string' ? body.logoUrl.trim() : ''
-  const template = ['A', 'B', 'C', 'D'].includes(body?.template) ? body.template : 'A'
+  const template = menuTemplateIds.includes(body?.template) ? body.template : 'A'
   const menuMode = body?.menuMode ?? 'view_only'
 
   if (menuMode !== 'ordering' && menuMode !== 'view_only') return NextResponse.json({ error: 'Choose a valid menu mode.' }, { status: 400 })

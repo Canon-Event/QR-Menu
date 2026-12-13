@@ -40,7 +40,7 @@ export default function WorkspaceDialog({ state, identity, onClose, onSaved }: {
     event.preventDefault(); if (busy || state?.kind !== 'stock') return
     const values = new FormData(event.currentTarget)
     setBusy(true); setError('')
-    try { await mutate('/api/inventory/ingredients', 'PATCH', { id: state.ingredient.id, quantity: values.get('quantity') }); onSaved('Stock updated.') }
+    try { await mutate('/api/inventory/ingredients', 'PATCH', { id: state.ingredient.id, expectedQuantity: state.ingredient.quantity, quantity: values.get('quantity') }); onSaved('Stock updated.') }
     catch (reason) { setError(reason instanceof Error ? reason.message : 'Could not update stock.') } finally { setBusy(false) }
   }
   async function signOut() {

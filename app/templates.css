@@ -33,3 +33,7 @@
 }
 
 body:has(.dashboard-menu-preview.is-embedded) nextjs-portal { display: none; }
+
+.settings-template-preview.preview-e,.setup-template-swatch.swatch-e { background: #263a32 url('/assets/dashboard/cover-E.webp') center/cover no-repeat!important; }
+.settings-template-preview.preview-f,.setup-template-swatch.swatch-f { background: #f5dfb6 url('/assets/dashboard/cover-F.webp') center/cover no-repeat!important; }
+.settings-template-preview:is(.preview-e,.preview-f) i { visibility: hidden; }

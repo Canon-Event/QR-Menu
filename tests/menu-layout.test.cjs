@@ -4,10 +4,23 @@ const React = require('react')
 const { renderToStaticMarkup } = require('react-dom/server')
 const { loadTypeScript } = require('./helpers/load-typescript.cjs')
 const { menuFixture } = require('./helpers/menu-fixture.cjs')
-const { groupMenu, inferCategoryKind, parseCategoryPresentation } = loadTypeScript('lib/menu-layout.ts')
+const { bloomPages, groupMenu, inferCategoryKind, parseCategoryPresentation } = loadTypeScript('lib/menu-layout.ts')
 const { resolveMenuDesign, defaults, sizeControls, menuColorContrast } = loadTypeScript('lib/menu-design.ts')
 const { menuDesignVariables, menuFontVariable } = loadTypeScript('lib/menu-fonts.ts')
 const MenuDocument = loadTypeScript('components/menu/MenuDocument.tsx').default
+
+test('Bloom repeats food and citrus sheets, preserving order and explicit page breaks', () => {
+  const data=menuFixture(['Signature Platters','Pancakes','Mocktails','Iced Tea'])
+  const groups=groupMenu(data,'D'), pancakes=groups[1].category.id
+  assert.deepEqual(bloomPages(groups).map(p=>[p.kind,p.sections.length]),[['breakfast',2],['drinks',2]])
+  const options=parseCategoryPresentation({[pancakes]:{newPage:true}})
+  assert.deepEqual(bloomPages(groups,options).map(p=>p.kind),['breakfast','breakfast','drinks'])
+  assert.throws(()=>parseCategoryPresentation({[pancakes]:{newPage:'yes'}}))
+  groups[2].dishes=Array.from({length:34},(_,i)=>({...groups[2].dishes[0],id:'mocktail-'+i}))
+  const pages=bloomPages(groups,options)
+  assert.deepEqual(pages.flatMap(p=>p.sections.flatMap(s=>s.dishes.map(d=>d.id))),groups.flatMap(g=>g.dishes.map(d=>d.id)))
+  assert.deepEqual(pages.flatMap(p=>p.sections).filter(s=>s.category.id===groups[2].category.id).map(s=>s.offset),[0,13,26])
+})
 
 test('food types match artwork without changing the owner’s category order', () => {
   for (const [name, kind] of Object.entries({ 'Pasta & Mains': 'pasta', 'Wood-fired Favorites': 'pizza', 'Grill House': 'grill', 'Signature Sips': 'drinks', 'Soups & Salads': 'soups_salads', Chaat: 'indian_snacks', 'South Indian': 'south_indian', 'Waffles & Pancakes': 'breakfast', 'Our Favourites': 'other' })) assert.equal(inferCategoryKind(name), kind)

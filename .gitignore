@@ -37,7 +37,8 @@ node_modules/
 /public/assets/images/hero-reference.webp
 /public/assets/images/trust-row-reference.webp
 /public/templates/green-bistro/reference-cover.png
-/supabase
+/supabase/*
+!/supabase/phase-floor-service.sql
 # Separate local video project
 /my-video/
 

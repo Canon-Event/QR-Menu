@@ -1,0 +1,68 @@
+﻿title,category,description,price,is_veg,is_available
+Paneer Tikka,Vegetarian Starters,"Tandoor-roasted cottage cheese, mint chutney",289,yes,yes
+Hara Bhara Kebab,Vegetarian Starters,"Spinach, peas and potato patties",219,yes,yes
+Crispy Corn,Vegetarian Starters,"Golden corn, peppers and house seasoning",199,yes,yes
+Chilli Paneer,Vegetarian Starters,"Wok-tossed paneer, onion and bell pepper",269,yes,yes
+Honey Chilli Potato,Vegetarian Starters,"Crisp potato fingers, sesame and chilli",209,yes,yes
+Chicken Tikka,From The Tandoor & Wok,Chargrilled chicken in a spiced yoghurt marinade,329,no,yes
+Malai Chicken Tikka,From The Tandoor & Wok,"Creamy, mildly spiced boneless chicken",349,no,yes
+Chilli Chicken,From The Tandoor & Wok,"Crispy chicken, garlic and chilli sauce",319,no,yes
+Chicken Seekh Kebab,From The Tandoor & Wok,"Spiced minced chicken, grilled over heat",339,no,yes
+Tomato Basil Soup,Soup,"Slow-cooked tomato, fresh basil",149,yes,yes
+Sweet Corn Soup,Soup,"Corn, vegetables and light broth",159,yes,yes
+Chicken Hot & Sour Soup,Soup,Tangy broth with chicken and vegetables,189,no,yes
+Shahi Paneer,Vegetarian Curries,Paneer in a silky cashew and tomato gravy,319,yes,yes
+Paneer Butter Masala,Vegetarian Curries,Cottage cheese in a buttery tomato sauce,329,yes,yes
+Kadhai Paneer,Vegetarian Curries,"Bell pepper, onion and freshly ground spices",319,yes,yes
+Dal Makhani,Vegetarian Curries,"Slow-cooked black lentils, butter and cream",259,yes,yes
+Dal Tadka,Vegetarian Curries,Yellow lentils tempered with cumin and garlic,219,yes,yes
+Mix Vegetable,Vegetarian Curries,Seasonal vegetables in a homestyle masala,239,yes,yes
+Malai Kofta,Vegetarian Curries,Soft paneer dumplings in a creamy gravy,309,yes,yes
+Butter Chicken,Chicken & Mutton,Tandoori chicken in a rich tomato gravy,389,no,yes
+Kadhai Chicken,Chicken & Mutton,Chicken with peppers and roasted spices,369,no,yes
+Chicken Curry,Chicken & Mutton,A warming onion-tomato gravy,349,no,yes
+Mutton Rogan Josh,Chicken & Mutton,Slow-cooked mutton with aromatic spices,479,no,yes
+Tandoori Roti,Fresh From The Tandoor,Whole-wheat flatbread,35,yes,yes
+Butter Roti,Fresh From The Tandoor,Tandoori roti brushed with butter,45,yes,yes
+Plain Naan,Fresh From The Tandoor,"Soft, leavened flatbread",65,yes,yes
+Butter Naan,Fresh From The Tandoor,Fresh naan finished with butter,79,yes,yes
+Garlic Naan,Fresh From The Tandoor,Naan with garlic and coriander,99,yes,yes
+Lachha Paratha,Fresh From The Tandoor,Flaky layered whole-wheat bread,89,yes,yes
+Steamed Rice,Rice & Biryani,Fragrant basmati rice,149,yes,yes
+Jeera Rice,Rice & Biryani,Basmati rice tempered with cumin,179,yes,yes
+Vegetable Biryani,Rice & Biryani,"Spiced basmati, vegetables and raita",279,yes,yes
+Chicken Biryani,Rice & Biryani,"Fragrant rice, chicken and raita",349,no,yes
+Boondi Raita,On The Side,Chilled yoghurt with crisp boondi,99,yes,yes
+Green Salad,On The Side,"Cucumber, tomato, onion and lemon",109,yes,yes
+Margherita,Pizza · 9 Inch,"Tomato, mozzarella and basil",269,yes,yes
+Farmhouse Pizza,Pizza · 9 Inch,"Peppers, onion, mushroom and corn",329,yes,yes
+Tandoori Paneer Pizza,Pizza · 9 Inch,"Spiced paneer, peppers and mozzarella",349,yes,yes
+BBQ Chicken Pizza,Pizza · 9 Inch,"Smoky chicken, onion and cheese",399,no,yes
+Penne Arrabbiata,Pasta & Noodles,Penne in a spicy tomato and garlic sauce,269,yes,yes
+Creamy Alfredo Pasta,Pasta & Noodles,Penne in a smooth white sauce,299,yes,yes
+Veg Hakka Noodles,Pasta & Noodles,Wok-tossed noodles and vegetables,229,yes,yes
+Chicken Hakka Noodles,Pasta & Noodles,"Noodles, chicken and vegetables",269,no,yes
+Classic Veg Burger,Burgers & Bites,"Crisp vegetable patty, lettuce and sauce",199,yes,yes
+Grilled Chicken Burger,Burgers & Bites,"Grilled chicken, lettuce and house sauce",249,no,yes
+French Fries,Burgers & Bites,"Golden, lightly salted fries",139,yes,yes
+Cheesy Garlic Bread,Burgers & Bites,"Toasted bread, garlic butter and cheese",179,yes,yes
+Classic Virgin Mojito,Mocktails & Coolers,"Mint, lime and soda",159,yes,yes
+Watermelon Cooler,Mocktails & Coolers,"Watermelon, lime and mint",169,yes,yes
+Blue Lagoon,Mocktails & Coolers,"Blue curaçao syrup, citrus and soda",169,yes,yes
+Fresh Lime Soda,Mocktails & Coolers,"Sweet, salted or mixed",109,yes,yes
+Masala Chaas,Mocktails & Coolers,Chilled spiced buttermilk,89,yes,yes
+Espresso,Coffee & Tea,"A short, rich shot of coffee",99,yes,yes
+Cappuccino,Coffee & Tea,"Espresso, steamed milk and foam",149,yes,yes
+Café Latte,Coffee & Tea,Espresso with silky steamed milk,159,yes,yes
+Cold Coffee,Coffee & Tea,Chilled blended milk coffee,189,yes,yes
+Masala Chai,Coffee & Tea,Indian tea brewed with aromatic spices,79,yes,yes
+Chocolate Shake,Shakes & More,"Chocolate, milk and ice cream",199,yes,yes
+Mango Lassi,Shakes & More,Thick yoghurt and mango,159,yes,yes
+Gulab Jamun,Indian Classics,Two warm dumplings in rose-scented syrup,109,yes,yes
+Rasmalai,Indian Classics,Soft chenna in saffron and cardamom milk,149,yes,yes
+Kesar Pista Kulfi,Indian Classics,Traditional saffron and pistachio frozen dessert,139,yes,yes
+Gajar Halwa,Indian Classics,"Slow-cooked carrots, milk and nuts",159,yes,yes
+Chocolate Brownie,Café Desserts,Warm eggless brownie with vanilla ice cream,219,yes,yes
+Chocolate Mousse,Café Desserts,Silky eggless chocolate mousse,199,yes,yes
+Vanilla Ice Cream,Café Desserts,Two scoops of classic vanilla,119,yes,yes
+Sizzling Brownie,Café Desserts,"Eggless brownie, hot chocolate sauce and ice cream",249,yes,yes

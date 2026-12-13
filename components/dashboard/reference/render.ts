@@ -1,3 +1,4 @@
+import { menuTemplates } from '@/lib/template-catalog'
 import { referenceMarkup } from './markup'
 
 export const dashboardViews = {
@@ -14,7 +15,7 @@ export const dashboardViews = {
 export type DashboardView = keyof typeof dashboardViews
 export type WorkspaceIdentity = { name: string; slug: string; owner: string; plan: string; pending: number; lowStock: number; categories: { id: string; name: string }[] }
 export type OverviewDish = { id: string; name: string; price: number; description?: string | null; category_id?: string | null; is_veg: boolean; is_available: boolean }
-export const templates = [{ id: 'A', name: 'Heritage', detail: 'Warm & timeless' }, { id: 'B', name: 'Green Bistro', detail: 'Fresh & botanical' }, { id: 'C', name: 'Italian', detail: 'Classic & elegant' }, { id: 'D', name: 'Bloom & Brunch', detail: 'Bright & playful' }]
+export const templates = menuTemplates
 export const escapeHtml = (value: unknown) => String(value ?? '').replace(/[&<>"']/g, character => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[character]!))
 export const displayMoney = (value: number) => new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 2 }).format(value).replace(/\.00$/, '')
 export function routeView(path: string, tab?: string | null): DashboardView {
@@ -55,7 +56,18 @@ export function headingMarkup(identity: WorkspaceIdentity, view: DashboardView, 
     .replace('Thu, 26 Nov', escapeHtml(date))
 }
 export function templateCard(item: typeof templates[number], design: string, name: string) {
-  return `<button class="template-card ${design === item.id ? 'active' : ''}" data-template="${item.id}" aria-label="Preview ${escapeHtml(item.name)}${design === item.id ? ', current design' : ''}"><div class="template-art"><img src="/assets/dashboard/cover-${item.id}.webp" width="220" height="280" alt="" loading="lazy"><div class="template-cover-text"><small>Good food. Good company.</small><b>${escapeHtml(name)}</b><span>Menu</span></div>${design === item.id ? '<span class="active-badge">In use</span>' : ''}</div><div class="template-copy"><span><b>${escapeHtml(item.name)}</b><small>${escapeHtml(item.detail)}</small></span><span aria-hidden="true">›</span></div></button>`
+  const current = design === item.id
+  const height = ({ A: 660, B: 622, C: 569, D: 587, E: 624, F: 622 } as Record<string,number>)[item.id]
+  const captionName = Array.from(name).length > 26
+  return `<button class="template-card ${current ? 'active' : ''}" data-template="${item.id}" aria-label="Preview ${escapeHtml(item.name)}${current ? ', current design' : ''}">
+    <span class="gallery-proof" aria-hidden="true">
+      <span class="gallery-sheet" style="aspect-ratio:440/${height}">
+        <img src="/assets/dashboard/cover-${item.id}.webp" width="440" height="${height}" alt="">
+        ${['E','F'].includes(item.id) ? '' : `<span class="gallery-lettering">${captionName ? '' : `<b>${escapeHtml(name)}</b>`}<span>Menu</span></span>`}
+      </span>
+    </span>
+    <span class="template-copy"><span><b>${escapeHtml(item.name)}</b><small>${escapeHtml(item.detail)}</small>${captionName ? `<small>${escapeHtml(name)}</small>` : ''}</span>${current ? '<span class="template-in-use">In use</span>' : '<span aria-hidden="true">›</span>'}</span>
+  </button>`
 }
 export type OverviewData = {
   name: string; slug: string; template: string; plan: string; dishCount: number; categoryCount: number; ingredientCount: number; visitors: number;

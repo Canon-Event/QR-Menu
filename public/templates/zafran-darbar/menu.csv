@@ -1,0 +1,68 @@
+﻿title,category,description,price,is_veg,is_available
+Tamatar Dhaniya Shorba,Soups,roasted tomato broth with coriander and mild spices,185,yes,yes
+Sweet Corn Soup,Soups,classic sweet corn with fresh vegetables,195,yes,yes
+Manchow Soup,Soups,spicy Indo-Chinese soup with crispy noodles,205,yes,yes
+Murgh Yakhni Shorba,Soups,aromatic chicken broth with saffron,225,no,yes
+Dahi Bhalla Papdi Chaat,Chaat & Starters,"crisp papdi, lentil dumplings, yogurt, chutneys",245,yes,yes
+Paneer Tikka,Chaat & Starters,cottage cheese cubes marinated and chargrilled,325,yes,yes
+Hara Bhara Kebab,Chaat & Starters,spinach and pea patties with mint dip,285,yes,yes
+Tandoori Mushroom,Chaat & Starters,smoky mushrooms in spiced yogurt marinade,295,yes,yes
+Chicken Malai Tikka,Chaat & Starters,creamy tandoor-roasted chicken morsels,365,no,yes
+Fish Amritsari,Chaat & Starters,gram flour coated fish fritters,395,no,yes
+Achari Paneer Tikka,Vegetarian Tandoor,"pickle-spiced cottage cheese, onion, capsicum",345,yes,yes
+Tandoori Broccoli,Vegetarian Tandoor,yogurt-marinated broccoli florets with smoked spices,325,yes,yes
+Dahi ke Kebab,Vegetarian Tandoor,hung curd patties with soft spice notes,315,yes,yes
+Tandoori Soya Chaap,Vegetarian Tandoor,charred soya with mint chutney,335,yes,yes
+Murgh Tikka Lahori,Non-Vegetarian Tandoor,smoky chicken tikka with robust masala,395,no,yes
+Murgh Seekh Kebab,Non-Vegetarian Tandoor,"minced chicken skewers, chargrilled",415,no,yes
+Mutton Seekh Kebab,Non-Vegetarian Tandoor,succulent lamb skewers with spices,465,no,yes
+Tandoori Jhinga,Non-Vegetarian Tandoor,jumbo prawns finished in the tandoor,545,no,yes
+Tandoori Platter,Non-Vegetarian Tandoor,assorted kebabs and tikka selection,795,no,yes
+Paneer Butter Masala,Paneer & Cottage Cheese,tomato-butter gravy with soft paneer cubes,395,yes,yes
+Shahi Paneer,Paneer & Cottage Cheese,rich cashew cream gravy with aromatic spices,405,yes,yes
+Kadai Paneer,Paneer & Cottage Cheese,"bell peppers, onions, crushed spices",385,yes,yes
+Paneer Lababdar,Paneer & Cottage Cheese,"mildly sweet, velvety tomato gravy",395,yes,yes
+Dal Makhani,Curries & Specials,slow-cooked black lentils finished with cream,325,yes,yes
+Dum Aloo Kashmiri,Curries & Specials,baby potatoes in saffron-spiced gravy,345,yes,yes
+Malai Kofta,Curries & Specials,paneer-potato dumplings in silky gravy,375,yes,yes
+Veg Jalfrezi,Curries & Specials,market vegetables tossed in spicy masala,335,yes,yes
+Palak Corn,Curries & Specials,creamy spinach with sweet corn kernels,345,yes,yes
+Subz Nizami Handi,Curries & Specials,mixed vegetables in a rich handi curry,365,yes,yes
+Butter Chicken,Chicken Specialities,tandoori chicken in a velvety tomato-butter gravy,445,no,yes
+Murgh Lababdar,Chicken Specialities,chicken in a rich onion-tomato gravy,435,no,yes
+Kadai Chicken,Chicken Specialities,robust masala with peppers and onions,425,no,yes
+Chicken Tikka Masala,Chicken Specialities,chargrilled chicken in spiced curry,445,no,yes
+Murgh Mughlai,Chicken Specialities,cashew-cream gravy with mild aromatic spices,455,no,yes
+Rogan Josh,"Mutton, Fish & Prawns",slow-cooked mutton in Kashmiri style gravy,525,no,yes
+Mutton Korma,"Mutton, Fish & Prawns",rich and fragrant royal-style curry,535,no,yes
+Fish Curry,"Mutton, Fish & Prawns",coastal-style fish curry with balanced spices,485,no,yes
+Prawn Masala,"Mutton, Fish & Prawns",prawns tossed in a bold onion-tomato masala,565,no,yes
+Jhinga Curry,"Mutton, Fish & Prawns",creamy spiced prawn curry with herbs,575,no,yes
+Tandoori Roti,Indian Breads,whole wheat flatbread,45,yes,yes
+Butter Roti,Indian Breads,brushed with butter,55,yes,yes
+Plain Naan,Indian Breads,soft refined flour bread,65,yes,yes
+Butter Naan,Indian Breads,classic naan finished with butter,75,yes,yes
+Garlic Naan,Indian Breads,naan with garlic and herbs,85,yes,yes
+Laccha Paratha,Indian Breads,flaky layered bread,85,yes,yes
+Stuffed Kulcha,Indian Breads,potato or paneer stuffed bread,105,yes,yes
+Steamed Basmati Rice,Rice & Pulao,long grain basmati,155,yes,yes
+Jeera Rice,Rice & Pulao,cumin tempered basmati rice,185,yes,yes
+Veg Pulao,Rice & Pulao,aromatic rice with garden vegetables,225,yes,yes
+Peas Pulao,Rice & Pulao,fragrant rice with green peas,215,yes,yes
+Veg Dum Biryani,Biryani,layered rice with vegetables and spices,345,yes,yes
+Hyderabadi Chicken Biryani,Biryani,dum-cooked chicken biryani,425,no,yes
+Mutton Dum Biryani,Biryani,aromatic mutton biryani,495,no,yes
+Raita,Biryani,cooling yogurt accompaniment,95,yes,yes
+Masala Chaas,Beverages,chilled spiced buttermilk,115,yes,yes
+Sweet Lassi,Beverages,creamy traditional yogurt drink,145,yes,yes
+Rose Lassi,Beverages,sweet lassi scented with rose,155,yes,yes
+Fresh Lime Soda,Beverages,"sweet, salted or mixed",125,yes,yes
+Kesar Badam Milk,Beverages,saffron almond milk served chilled,185,yes,yes
+Masala Chai,Beverages,Indian spiced tea,95,yes,yes
+Filter Coffee,Beverages,strong south Indian filter coffee,125,yes,yes
+Gulab Jamun,Mithai & Desserts,warm syrup-soaked milk dumplings,145,yes,yes
+Rasmalai,Mithai & Desserts,soft cottage cheese patties in saffron milk,165,yes,yes
+Gajar Halwa,Mithai & Desserts,slow-cooked carrot halwa with nuts,175,yes,yes
+Kulfi Falooda,Mithai & Desserts,kulfi with falooda and rose syrup,205,yes,yes
+Shahi Tukda,Mithai & Desserts,crisp bread pudding with rabri,195,yes,yes
+Kesar Phirni,Mithai & Desserts,chilled rice pudding with saffron,165,yes,yes

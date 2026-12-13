@@ -4,7 +4,7 @@ import { ChangeEvent, FormEvent, useEffect, useMemo, useRef, useState } from 're
 import type { Category, Dish } from '@/types'
 import { displayMoney } from './reference/render'
 
-type Props = { initialCategories: Category[]; initialDishes: Dish[]; restaurantName: string; menuUrl: string; demoMode?: boolean }
+type Props = { initialCategories: Category[]; initialDishes: Dish[]; restaurantName: string; menuUrl: string; demoMode?: boolean; starterFolder?: string }
 type DishDraft = { id?: string; name: string; description: string; price: string; categoryId: string; isVeg: boolean; isAvailable: boolean }
 const emptyDish: DishDraft = { name: '', description: '', price: '', categoryId: '', isVeg: true, isAvailable: true }
 
@@ -15,7 +15,7 @@ async function mutate(url: string, method: string, body: object) {
   return result
 }
 
-export default function MenuManager({ initialCategories, initialDishes, restaurantName, menuUrl, demoMode = false }: Props) {
+export default function MenuManager({ initialCategories, initialDishes, restaurantName, menuUrl, demoMode = false, starterFolder }: Props) {
   const [query, setQuery] = useState('')
   const [categories, setCategories] = useState(initialCategories)
   const [dishes, setDishes] = useState(initialDishes)
@@ -41,13 +41,21 @@ export default function MenuManager({ initialCategories, initialDishes, restaura
     URL.revokeObjectURL(url)
   }
 
-  async function importCsv(event: ChangeEvent<HTMLInputElement>) {
-    if (demoMode) return
-    const file = event.target.files?.[0]
-    if (!file) return
-    if (!confirm('Import this CSV? Its dishes will be appended to your current menu.')) { event.target.value = ''; return }
+  async function importCsv(event?: ChangeEvent<HTMLInputElement>) {
+    if (demoMode || busy) return
+    const input = event?.target
+    let file = input?.files?.[0]
+    if (input) {
+      input.value = ''
+      if (!file || !confirm('Import this CSV? Its dishes will be appended to your current menu.')) return
+    } else if (!starterFolder || dishes.length) return
     setBusy('csv'); setMessage(null)
     try {
+      if (!file) {
+        const source = await fetch('/templates/' + starterFolder + '/menu.csv')
+        if (!source.ok) throw new Error('Could not load the original dishes. Try again.')
+        file = new File([await source.blob()], 'original-menu.csv', { type: 'text/csv' })
+      }
       const form = new FormData(); form.set('file', file)
       const response = await fetch('/api/menu/csv', { method: 'POST', body: form })
       const result = await response.json().catch(() => ({}))
@@ -59,7 +67,7 @@ export default function MenuManager({ initialCategories, initialDishes, restaura
       setDishes(items => [...items, ...(result.dishes ?? [])])
       notify('success', `Imported ${result.imported} ${result.imported === 1 ? 'dish' : 'dishes'}${result.categories?.length ? ` and created ${result.categories.length} ${result.categories.length === 1 ? 'category' : 'categories'}` : ''}.`)
     } catch (error) { notify('error', error instanceof Error ? error.message : 'The CSV could not be imported.') }
-    finally { setBusy(''); event.target.value = '' }
+    finally { setBusy('') }
   }
 
   async function saveCategory(event: FormEvent) {
@@ -161,6 +169,7 @@ export default function MenuManager({ initialCategories, initialDishes, restaura
       <form id="dish-form" className="menu-editor-card" onSubmit={saveDish}><h2>{draft.id ? 'Edit dish' : 'Add dish'}</h2><label htmlFor="dish-name">Dish name</label><input id="dish-name" required maxLength={120} value={draft.name} onChange={event => setDraft({ ...draft, name: event.target.value })} placeholder="e.g. Paneer Tikka" /><label htmlFor="dish-description">Description <span>optional</span></label><textarea id="dish-description" maxLength={500} value={draft.description} onChange={event => setDraft({ ...draft, description: event.target.value })} placeholder="A short, appetizing description" /><div className="field-row"><div><label htmlFor="dish-price">Price (₹)</label><input id="dish-price" required type="number" min="0" max="1000000" step="0.01" value={draft.price} onChange={event => setDraft({ ...draft, price: event.target.value })} /></div><div><label htmlFor="dish-category">Category</label><select id="dish-category" value={draft.categoryId} onChange={event => setDraft({ ...draft, categoryId: event.target.value })}><option value="">Uncategorized</option>{categories.map(category => <option key={category.id} value={category.id}>{category.name}</option>)}</select></div></div><div className="choice-row"><label><input type="radio" name="food-type" checked={draft.isVeg} onChange={() => setDraft({ ...draft, isVeg: true })} /> Vegetarian</label><label><input type="radio" name="food-type" checked={!draft.isVeg} onChange={() => setDraft({ ...draft, isVeg: false })} /> Non-vegetarian</label></div><label className="checkbox-row"><input type="checkbox" checked={draft.isAvailable} onChange={event => setDraft({ ...draft, isAvailable: event.target.checked })} /> Show this dish on the public menu</label><div className="form-actions">{draft.id && <button type="button" className="text-button" onClick={() => setDraft(emptyDish)}>Cancel</button>}<button className="save-button" disabled={busy === 'dish'}>{busy === 'dish' ? 'Saving…' : draft.id ? 'Save changes' : 'Add dish'}</button></div></form></aside></div></main>
   return <>
     <section className="detail-panel reference-surface">
+      {starterFolder && !dishes.length && <button type="button" className="row-button" disabled={Boolean(busy)} onClick={() => importCsv()}>{busy === 'csv' ? 'Importing…' : 'Import 67 original dishes (INR)'}</button>}
       <div className="detail-toolbar"><input className="search-input" placeholder="Search dishes…" aria-label="Search dishes" value={query} onChange={event => setQuery(event.target.value)} /><span className="muted">{dishes.length} dishes · {categories.length} categories</span></div>
       {message && <p className="notice" role="status">{message.text}</p>}
       {demoMode && <p className="helper-copy">Sample menu data · editing is disabled</p>}

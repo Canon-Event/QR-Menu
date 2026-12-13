@@ -1,3 +1,4 @@
+import { menuTemplateIds } from '@/lib/template-catalog'
 import type { Tier } from '@/types'
 
 export const TIER_FEATURES = {
@@ -7,7 +8,7 @@ export const TIER_FEATURES = {
     hasVideos: false,
     has3D: false,
     freeCustomization: false,
-    baseTemplates: 4,
+    baseTemplates: menuTemplateIds.length,
   },
   2: {
     label: 'Menu + Media',
@@ -15,7 +16,7 @@ export const TIER_FEATURES = {
     hasVideos: true,
     has3D: false,
     freeCustomization: false,
-    baseTemplates: 4,
+    baseTemplates: menuTemplateIds.length,
   },
   3: {
     label: '3D Experience',
@@ -23,7 +24,7 @@ export const TIER_FEATURES = {
     hasVideos: true,
     has3D: true,
     freeCustomization: true,
-    baseTemplates: 4,
+    baseTemplates: menuTemplateIds.length,
   },
 } as const
 
@@ -40,7 +41,7 @@ export function canUseTemplate(
   template: string,
   addons: string[]
 ): boolean {
-  const base = ['A', 'B', 'C', 'D']
+  const base = menuTemplateIds
   if (base.includes(template)) return true
   // Premium templates unlocked via addon
   return hasAddon(addons, `template_${template.toLowerCase()}`)

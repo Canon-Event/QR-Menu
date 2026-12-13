@@ -1,14 +1,9 @@
 'use client'
 
+import { menuTemplates as templates } from '@/lib/template-catalog'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import DashboardTemplatePreview from './DashboardTemplatePreview'
 
-const templates = [
-  { id: 'A', name: 'Heritage', detail: 'Warm & timeless' },
-  { id: 'B', name: 'Green Bistro', detail: 'Fresh & botanical' },
-  { id: 'C', name: 'Italian', detail: 'Classic & elegant' },
-  { id: 'D', name: 'Bloom & Brunch', detail: 'Bright & playful' },
-]
 
 function Arrow({ direction = 'right' }: { direction?: 'left' | 'right' }) {
   return <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={direction === 'left' ? { transform: 'rotate(180deg)' } : undefined}><path d="M5 12h14m-6-6 6 6-6 6" /></svg>
@@ -77,10 +72,10 @@ export default function DashboardTemplateBrowser({ activeTemplate }: { activeTem
         </button>
       </article>)}
     </div>
-    <div className="dashboard-design-controls"><span><b>04</b> designs to make your own</span><div><button type="button" onClick={() => browse(-1)} disabled={!canBack} aria-label="Previous designs"><Arrow direction="left" /></button><button type="button" onClick={() => browse(1)} disabled={!canForward} aria-label="Next designs"><Arrow /></button></div></div>
+    <div className="dashboard-design-controls"><span><b>{String(templates.length).padStart(2, '0')}</b> designs to make your own</span><div><button type="button" onClick={() => browse(-1)} disabled={!canBack} aria-label="Previous designs"><Arrow direction="left" /></button><button type="button" onClick={() => browse(1)} disabled={!canForward} aria-label="Next designs"><Arrow /></button></div></div>
     <dialog ref={dialog} className="dashboard-design-dialog" aria-labelledby="dashboard-design-title" onClose={() => setSelected(null)} onClick={event => { if (event.target === event.currentTarget) setSelected(null) }}>
       {template && <div className="dashboard-design-dialog-content">
-        <header><div><small>MENU DESIGN {String(selected! + 1).padStart(2, '0')} / 04</small><h2 id="dashboard-design-title">{template.name}{template.id === activeTemplate && <span>In use</span>}</h2></div><button type="button" className="dashboard-design-close" onClick={() => setSelected(null)} aria-label="Close preview"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6" /></svg></button></header>
+        <header><div><small>MENU DESIGN {String(selected! + 1).padStart(2, '0')} / {String(templates.length).padStart(2, '0')}</small><h2 id="dashboard-design-title">{template.name}{template.id === activeTemplate && <span>In use</span>}</h2></div><button type="button" className="dashboard-design-close" onClick={() => setSelected(null)} aria-label="Close preview"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6" /></svg></button></header>
         <div className="dashboard-design-dialog-preview" aria-busy={!loaded}>
           {!loaded && <span className="dashboard-design-loading" role="status">Loading your menu preview…</span>}
           <iframe key={template.id} title={`${template.name} design preview`} src={`/dashboard/menu-preview?template=${template.id}&embedded=1`} onLoad={() => setLoaded(true)} style={{ opacity: loaded ? 1 : 0 }} />

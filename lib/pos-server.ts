@@ -5,9 +5,10 @@ import { merchantFor, provider } from '@/lib/pos-payments'
 import type { Bill } from '@/lib/pos'
 
 export function posError(error: { code?: string; message?: string }) {
+  if (error.code === 'PT429') return NextResponse.json({ error: 'Too many ticket changes. Please wait before trying again.' }, { status: 429, headers: { 'Retry-After': '60' } })
   if (['42P01', '42883', 'PGRST202', 'PGRST205'].includes(error.code || '')) return NextResponse.json({ error: 'Billing has not been activated in this workspace. Follow the billing setup guide.', setupRequired: true }, { status: 503 })
   if (error.code === '42501') return NextResponse.json({ error: 'You do not have access to this restaurant.' }, { status: 403 })
-  if (error.code === 'P0001') return NextResponse.json({ error: error.message || 'This billing action is unavailable.' }, { status: 409 })
+  if (error.code === 'P0001' || error.code === 'P0409') return NextResponse.json({ error: error.message || 'This billing action is unavailable.' }, { status: 409 })
   if (error.code === '23505' || error.code === '40001') return NextResponse.json({ error: 'This record changed or already exists. Refresh and try again.' }, { status: 409 })
   if (error.code?.startsWith('22') || error.code?.startsWith('23')) return NextResponse.json({ error: 'Please check the bill details and selected records.' }, { status: 400 })
   return NextResponse.json({ error: 'Billing is temporarily unavailable.' }, { status: 503 })

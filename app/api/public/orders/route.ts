@@ -30,7 +30,11 @@ export async function POST(request: Request) {
   const args = { p_slug: body.slug, p_key: body.idempotencyKey, p_name: name, p_phone: phone, p_note: note, p_items: Array.from(quantities, ([dishId, quantity]) => ({ dishId, quantity })) }
   let result
   try {
-    result = await admin.rpc('orders_submit_table', { ...args, p_hash: tokenHash(accessToken(request, body.slug)), p_ip: ip, p_scan: body.tableScan || null })
+    const tableArgs = { ...args, p_hash: tokenHash(accessToken(request, body.slug)), p_ip: ip, p_scan: body.tableScan || null }
+    result = await admin.rpc(body.tableScan ? 'floor_submit_scanned' : 'orders_submit_table', tableArgs)
+    if (body.tableScan && ['42883','PGRST202'].includes(result.error?.code || '')) {
+      result = await admin.rpc('orders_submit_table', tableArgs)
+    }
     // Older opt-out installations keep working. The updated SQL engine itself
     // rejects unapproved requests whenever verification is enabled.
     if (['42883','PGRST202'].includes(result.error?.code || '')) result = await admin.rpc('orders_submit', args)

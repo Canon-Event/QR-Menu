@@ -48,7 +48,7 @@ async function paymentFixture(h) {
   const overrides={
     '@/lib/supabase':{supabaseAdmin:()=>({rpc:async(name,args)=>{
       try{
-        if(['orders_submit','orders_submit_table','table_access_guest','request_rate_apply','restaurant_service_access'].includes(name)) {
+        if(['orders_submit','orders_submit_table','floor_submit_scanned','table_access_guest','guest_waiter_call','request_rate_apply','restaurant_service_access'].includes(name)) {
           await h.as(null,'service_role');const values=Object.values(args).map(v=>typeof v==='object'&&v!==null?JSON.stringify(v):v)
           return {data:(await h.db.query(`select ${name}(${Object.keys(args).map((k,i)=>`${k} => $${i+1}`).join(',')}) result`,values)).rows[0].result,error:null}
         }
@@ -62,6 +62,8 @@ async function paymentFixture(h) {
   overrides['@/lib/menu-api']={...actualMenu,getOwnedRestaurant:async()=>actor?{supabase,restaurantId:h.restaurant}:{error:Response.json({error:'Sign in'},{status:401})}}
   const cache=new Map(),load=file=>loadServer(file,overrides,env,cache)
   const api={checkout:load('app/api/public/billing/checkout/route.ts'),verify:load('app/api/public/billing/verify/route.ts'),webhook:load('app/api/payments/razorpay/webhook/[restaurantId]/route.ts'),billing:load('app/api/billing/route.ts'),publicBill:load('app/api/public/billing/[token]/route.ts'),publicOrders:load('app/api/public/orders/route.ts'),staff:load('app/api/staff/route.ts'),staffBilling:load('app/api/staff/billing/route.ts'),staffOrders:load('app/api/staff/orders/route.ts'),team:load('app/api/team/route.ts')}
+  api.floor=load('app/api/staff/floor/route.ts')
+  api.waiterCall=load('app/api/public/waiter/route.ts')
   api.tableGuest=load('app/api/public/table-access/route.ts')
   api.tableStaff=load('app/api/table-access/route.ts')
   const request=(path,body,method='POST',headers={})=>{const normalized=new Headers(headers);if(!normalized.has('Content-Type'))normalized.set('Content-Type','application/json');return new Request(`https://shift.test${path}`,{method,headers:normalized,...(body===undefined?{}:{body:JSON.stringify(body)})})}

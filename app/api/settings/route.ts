@@ -1,3 +1,4 @@
+import { menuTemplateIds } from '@/lib/template-catalog'
 import { readJsonBody } from '@/lib/request-security'
 import { NextResponse } from 'next/server'
 import { getOwnedRestaurant, menuDatabaseError, rejectUnsafeRequest } from '@/lib/menu-api'
@@ -48,10 +49,11 @@ export async function PATCH(request: Request) {
     if (body?.menuMode !== 'ordering' && body?.menuMode !== 'view_only') return NextResponse.json({ error: 'Choose a valid menu mode.' }, { status: 400 })
     updates.menu_mode = body.menuMode
   } else if (section === 'template') {
-    if (!['A', 'B', 'C', 'D'].includes(body?.template)) return NextResponse.json({ error: 'Select a valid template.' }, { status: 400 })
+    if (!menuTemplateIds.includes(body?.template)) return NextResponse.json({ error: 'Select a valid template.' }, { status: 400 })
     updates.template = body.template
+    updates.menu_presentation = 'template'
   } else if (section === 'template_customization') {
-    const template = ['A', 'B', 'C', 'D'].includes(body?.template) ? body.template : null
+    const template = menuTemplateIds.includes(body?.template) ? body.template : null
     const rawFont = typeof body?.font === 'string' ? body.font.trim() : ''
     const font = MENU_FONT_KEYS.includes(rawFont as typeof MENU_FONT_KEYS[number]) || /^[A-Za-z0-9 .'-]{1,100}$/.test(rawFont) ? rawFont : null
     const primaryColor = typeof body?.primaryColor === 'string' && colorPattern.test(body.primaryColor) ? body.primaryColor.toLowerCase() : null

@@ -1,5 +1,6 @@
 'use client'
 
+import { printedMenuFolders } from '@/lib/template-catalog'
 import { useEffect, useRef, useState, type FormEvent, type SetStateAction } from 'react'
 import type { Category } from '@/types'
 import { defaults, names, resolveMenuDesign, menuColorContrast, menuCopyLimits, sizeControls, heritageTextControls, bistroTextControls, italianTextControls, bloomTextControls, bistroImageControls, bloomImageControls, type Design, type ImageKey } from '@/lib/menu-design'
@@ -7,7 +8,7 @@ import CategoryArtworkControls from './CategoryArtworkControls'
 
 type Props = { template: string; savedDesign?: Partial<Design>; categories: Category[]; uncategorizedCount: number; restaurantId?: string; activeTemplate?: string; slug?: string }
 const serialize = (design: Design) => JSON.stringify(design)
-const fontChoices = [['serif','Georgia · classic'],['sans','Manrope · modern'],['display','DM Serif · editorial'],['playfair','Playfair Display'],['cinzel','Cinzel'],['cormorant','Cormorant Garamond'],['poppins','Poppins'],['great-vibes','Great Vibes · script'],['kalam','Kalam · handwritten'],['patrick-hand','Patrick Hand'],['bodoni-moda','Bodoni Moda']]
+const fontChoices = [['serif','Georgia · classic'],['sans','Manrope · modern'],['display','DM Serif · editorial'],['playfair','Playfair Display'],['cinzel','Cinzel'],['cormorant','Cormorant Garamond'],['poppins','Poppins'],['great-vibes','Great Vibes · script'],['kalam','Kalam · handwritten'],['patrick-hand','Patrick Hand'],['bodoni-moda','Bodoni Moda'],['eb-garamond','EB Garamond']]
 
 export default function MenuTemplateEditor({ template, savedDesign, categories, uncategorizedCount, restaurantId = 'restaurant', activeTemplate, slug }: Props) {
   const initial = resolveMenuDesign(template, savedDesign)
@@ -31,7 +32,8 @@ export default function MenuTemplateEditor({ template, savedDesign, categories, 
   const storageKey = `wiit:menu-draft:${restaurantId}:${template}`
   const dirty = serialize(draft) !== serialize(saved)
   const contrast = menuColorContrast(draft.primaryColor, template)
-  const textControls = template === 'B' ? bistroTextControls : template === 'C' ? italianTextControls : template === 'D' ? bloomTextControls : heritageTextControls
+  const folder = printedMenuFolders[template]
+  const textControls = template === 'E' ? [{ key: 'coverEyebrow' as const, label: 'Cover eyebrow' }, ...heritageTextControls] : template === 'B' ? bistroTextControls : template === 'C' ? italianTextControls : template === 'D' ? bloomTextControls : heritageTextControls
   const imageControls = template === 'B' ? bistroImageControls : template === 'D' ? bloomImageControls : bistroImageControls.slice(0, 1)
 
   function setDraft(value: SetStateAction<Design>) {
@@ -124,7 +126,7 @@ export default function MenuTemplateEditor({ template, savedDesign, categories, 
     <div className="me-workspace">
       <form id="menu-design-form" className="me-controls" onSubmit={save}>
         <fieldset disabled={busy || Boolean(uploading)} className="me-fields">
-          <section className="me-intro"><h2>Make it yours</h2><p>Start with the essentials. Your dishes, prices and restaurant details stay connected.</p><div><a href="/dashboard/settings?tab=restaurant">Restaurant details ↗</a><a href="/dashboard/menu">Edit dishes ↗</a></div></section>
+          <section className="me-intro"><h2>Make it yours</h2><p>Start with the essentials. Your dishes, prices and restaurant details stay connected.</p><div><a href="/dashboard/settings?tab=restaurant">Restaurant details ↗</a><a href="/dashboard/menu">Edit dishes ↗</a>{folder && <a href={`/templates/${folder}/menu.csv`} download>Download original dishes (CSV)</a>}</div></section>
           <details open className="me-group"><summary>Style & branding <span>Font and signature color</span></summary><div className="me-group-body">
             <label>Heading font<select aria-label="Heading font" value={fontChoices.some(([key]) => key === draft.font) ? draft.font : 'custom'} onChange={event => setDraft({ ...draft, font: event.target.value === 'custom' ? '' : event.target.value })}>{fontChoices.map(([key,label]) => <option value={key} key={key}>{label}</option>)}<option value="custom">Choose a Google Font…</option></select><small>Headings use this font; dish text keeps a readable body font.</small></label>
             {!fontChoices.some(([key]) => key === draft.font) && <label>Google Font family<input aria-label="Google Font family" list="me-fonts" value={draft.font} maxLength={100} required onChange={event => setDraft({ ...draft, font: event.target.value })} /><small>Custom fonts need an internet connection. A system serif is used while loading.</small></label>}

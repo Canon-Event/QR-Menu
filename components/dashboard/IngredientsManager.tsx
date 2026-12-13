@@ -5,7 +5,7 @@ import type { Dish, DishIngredient, Ingredient } from '@/types'
 import { INGREDIENT_UNITS } from '@/lib/menu-validation'
 
 type Props = { initialIngredients: Ingredient[]; initialLinks: DishIngredient[]; dishes: Dish[]; restaurantName: string; demoMode?: boolean }
-type Draft = { id?: string; name: string; quantity: string; unit: string; lowStockThreshold: string; isActive: boolean }
+type Draft = { id?: string; expectedQuantity?: number; name: string; quantity: string; unit: string; lowStockThreshold: string; isActive: boolean }
 const emptyDraft: Draft = { name: '', quantity: '', unit: 'g', lowStockThreshold: '0', isActive: true }
 
 async function mutate(url: string, method: string, body: object) {
@@ -30,7 +30,7 @@ export default function IngredientsManager({ initialIngredients, initialLinks, d
   const notify = (kind: 'error' | 'success', text: string) => setMessage({ kind, text })
   useEffect(() => {
     const id = new URLSearchParams(window.location.search).get('ingredient'), item = initialIngredients.find(ingredient => ingredient.id === id)
-    if (item) setDraft({ id: item.id, name: item.name, quantity: String(item.quantity), unit: item.unit, lowStockThreshold: String(item.low_stock_threshold), isActive: item.is_active })
+    if (item) setDraft({ id: item.id, expectedQuantity: Number(item.quantity), name: item.name, quantity: String(item.quantity), unit: item.unit, lowStockThreshold: String(item.low_stock_threshold), isActive: item.is_active })
   }, [initialIngredients])
 
   async function saveIngredient(event: FormEvent) {
@@ -39,7 +39,7 @@ export default function IngredientsManager({ initialIngredients, initialLinks, d
     const payload = { name: draft.name, quantity: draft.quantity, unit: draft.unit, lowStockThreshold: draft.lowStockThreshold, isActive: draft.isActive }
     try {
       if (draft.id) {
-        const result = await mutate('/api/inventory/ingredients', 'PATCH', { id: draft.id, ...payload })
+        const result = await mutate('/api/inventory/ingredients', 'PATCH', { id: draft.id, expectedQuantity: draft.expectedQuantity, ...payload })
         setIngredients(items => items.map(item => item.id === draft.id ? result.ingredient : item)); notify('success', 'Ingredient updated.')
       } else {
         const result = await mutate('/api/inventory/ingredients', 'POST', payload)
@@ -50,7 +50,7 @@ export default function IngredientsManager({ initialIngredients, initialLinks, d
   }
 
   function editIngredient(item: Ingredient) {
-    setDraft({ id: item.id, name: item.name, quantity: String(item.quantity), unit: item.unit, lowStockThreshold: String(item.low_stock_threshold), isActive: item.is_active })
+    setDraft({ id: item.id, expectedQuantity: Number(item.quantity), name: item.name, quantity: String(item.quantity), unit: item.unit, lowStockThreshold: String(item.low_stock_threshold), isActive: item.is_active })
     document.getElementById('ingredient-form')?.scrollIntoView({ behavior: 'smooth' })
   }
 

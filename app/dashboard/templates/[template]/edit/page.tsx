@@ -1,3 +1,4 @@
+import { menuTemplateIds } from '@/lib/template-catalog'
 import { requireService } from '@/lib/service-access'
 import ServiceUnavailable from '@/components/dashboard/ServiceUnavailable'
 import { notFound, redirect } from 'next/navigation'
@@ -6,7 +7,7 @@ import MenuTemplateEditor from '@/components/dashboard/MenuTemplateEditor'
 
 export default async function TemplateEditorPage({ params }: { params: Promise<{ template: string }> }) {
   const template = (await params).template.toUpperCase()
-  if (!['A', 'B', 'C', 'D'].includes(template)) notFound()
+  if (!menuTemplateIds.includes(template)) notFound()
   const supabase = await createSupabaseServerClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) redirect(`/login?next=/dashboard/templates/${template}/edit`)

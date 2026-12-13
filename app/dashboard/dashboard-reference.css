@@ -154,3 +154,57 @@ html:has(#wiit-dashboard)::view-transition-old(root){z-index:1}
 html:has(#wiit-dashboard)::view-transition-new(root){z-index:2}
 html.theme-fade #wiit-dashboard,html.theme-fade #wiit-dashboard body,html.theme-fade #wiit-dashboard :is(.sidebar,.topbar,.metric,.panel,.menu-strip,.nav-link,.button,.plan-panel){transition:background-color .24s ease,color .24s ease,border-color .24s ease}
 @media(prefers-reduced-motion:reduce){html.theme-fade #wiit-dashboard,html.theme-fade #wiit-dashboard *{transition:none!important}}
+
+/* Cover previews are part of the dashboard and own their paper, type and image geometry. */
+#wiit-dashboard .template-gallery-container { container: menu-gallery / inline-size; }
+#wiit-dashboard .template-gallery {
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  gap: clamp(10px,1.2cqw,18px);
+}
+@container menu-gallery (width < 272px) {
+  #wiit-dashboard .template-gallery { grid-template-columns: minmax(0,1fr); }
+}
+@container menu-gallery (min-width: 560px) {
+  #wiit-dashboard .template-gallery { grid-template-columns: repeat(3,minmax(0,1fr)); }
+}
+@container menu-gallery (min-width: 1070px) {
+  #wiit-dashboard .template-gallery { grid-template-columns: repeat(6,minmax(0,1fr)); }
+}
+#wiit-dashboard .template-gallery .template-card { display: flex; flex-direction: column; }
+#wiit-dashboard .gallery-proof {
+  --proof-ground: #e6dac4; --proof-ink: #664534; --proof-center: 28%;
+  display: grid; place-items: center; grid-template: minmax(0,1fr) / minmax(0,1fr);
+  aspect-ratio: 1.12; width: 100%; padding: clamp(10px,1.3vw,22px);
+  background: var(--proof-ground); color: var(--proof-ink); color-scheme: light;
+}
+#wiit-dashboard [data-template="B"] .gallery-proof { --proof-ground: #d7dfd2; --proof-ink: #233e30; --proof-center: 32%; }
+#wiit-dashboard [data-template="C"] .gallery-proof { --proof-ground: #e6d6c9; --proof-ink: #682d34; --proof-center: 49%; }
+#wiit-dashboard [data-template="D"] .gallery-proof { --proof-ground: #e4e4cf; --proof-ink: #315329; --proof-center: 50%; }
+#wiit-dashboard .template-gallery .gallery-proof { aspect-ratio: 4/5; padding: clamp(5px,.6cqw,10px); }
+#wiit-dashboard .template-gallery [data-template="E"] .gallery-proof { --proof-ground: #cbd3c7; }
+#wiit-dashboard .template-gallery [data-template="F"] .gallery-proof { --proof-ground: #dec6a4; }
+#wiit-dashboard .gallery-sheet {
+  position: relative; display: block; height: 100%; max-width: 100%; min-height: 0;
+  container-type: inline-size; background: #fbf2df; box-shadow: 0 2px 7px #33281430;
+}
+#wiit-dashboard .gallery-sheet img { display: block; width: 100%; height: 100%; object-fit: contain; }
+#wiit-dashboard .gallery-lettering {
+  position: absolute; inset-inline: 17%; top: var(--proof-center); transform: translateY(-50%);
+  display: grid; justify-items: center; gap: .28em; color: var(--proof-ink);
+  text-align: center; font: 500 7.6cqw/1.15 Georgia,serif; overflow-wrap: anywhere;
+}
+#wiit-dashboard .gallery-lettering b { font: inherit; text-wrap: balance; }
+#wiit-dashboard .gallery-lettering > span { display: block; font-size: .78em; }
+#wiit-dashboard [data-template="C"] .gallery-lettering { font-style: italic; }
+#wiit-dashboard [data-template="D"] .gallery-lettering { inset-inline: 23%; font-family: var(--font-kalam,Georgia),serif; }
+#wiit-dashboard .template-gallery .template-copy {
+  width: 100%; flex: 1; min-height: 62px; padding: 10px clamp(8px,1cqw,14px) 12px;
+  display: grid; grid-template-columns: minmax(0,1fr) auto; align-content: start; align-items: baseline; gap: 3px 5px;
+}
+#wiit-dashboard .template-copy > span:first-child { min-width: 0; overflow-wrap: anywhere; }
+#wiit-dashboard .template-gallery .template-copy > span:first-child { display: contents; }
+#wiit-dashboard .template-gallery .template-copy > span:last-child { grid-area: 1/2; }
+#wiit-dashboard .template-gallery .template-copy b { grid-area: 1/1; font-size: 15px; }
+#wiit-dashboard .template-gallery .template-copy small { grid-column: 1/-1; margin: 0; font-size: 12px; }
+#wiit-dashboard .template-copy .template-in-use { flex: none; border: 1px solid var(--line); border-radius: 4px; padding: 3px 6px; font-size: 11px; font-weight: 600; line-height: 1.4; }
+#wiit-dashboard .template-gallery .template-copy .template-in-use { padding: 2px 4px; font-size: 11px; white-space: nowrap; }
