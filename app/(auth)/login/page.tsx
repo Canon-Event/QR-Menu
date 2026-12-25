@@ -1,14 +1,19 @@
 'use client'
 
-import { FormEvent, useEffect, useState } from 'react'
+import { FormEvent, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { IconArrowRight } from '@/components/marketing/Icons'
-import BrandLogo from '@/components/ui/BrandLogo'
 import { dashboardReturnPath } from '@/lib/auth-redirect'
+import '@/components/marketing/marketing-font.css'
+import './login.css'
+
+const themeStorageKey = 'wiit-home-theme'
+const initialThemeScript = `try{if(localStorage.getItem('${themeStorageKey}')==='light')document.getElementById('wiit-auth-page').dataset.theme='light'}catch{}`
 
 export default function LoginPage() {
   const router = useRouter()
+  const pageRef = useRef<HTMLElement>(null)
   const [email, setEmail] = useState('')
   const [code, setCode] = useState('')
   const [step, setStep] = useState<'email' | 'code'>('email')
@@ -16,6 +21,22 @@ export default function LoginPage() {
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [cooldown, setCooldown] = useState(0)
+
+  useLayoutEffect(() => {
+    const page = pageRef.current
+    if (!page) return
+    const syncTheme = () => {
+      let preference: string | null = null
+      try { preference = localStorage.getItem(themeStorageKey) } catch { /* Use the default theme. */ }
+      page.dataset.theme = preference === 'light' ? 'light' : 'dark'
+    }
+    function onStorage(event: StorageEvent) {
+      if (event.key === themeStorageKey || event.key === null) syncTheme()
+    }
+    syncTheme()
+    window.addEventListener('storage', onStorage)
+    return () => window.removeEventListener('storage', onStorage)
+  }, [])
 
   useEffect(() => {
     if (!cooldown) return
@@ -54,12 +75,11 @@ export default function LoginPage() {
   }
 
   return (
-    <main className="auth-page">
-      <div className="auth-decoration auth-decoration-one" />
-      <div className="auth-decoration auth-decoration-two" />
+    <main id="wiit-auth-page" className="auth-page" ref={pageRef} suppressHydrationWarning>
+      <script id="wiit-auth-theme-init" dangerouslySetInnerHTML={{ __html: initialThemeScript }} />
       <section className="auth-card" aria-labelledby="auth-title">
-        <Link href="/" className="auth-brand"><BrandLogo className="wiit-logo-auth" /></Link>
-        <div className="auth-heading"><p className="dashboard-kicker">Owner access</p><h1 id="auth-title">Welcome back</h1><p>Sign in to manage your digital menu.</p></div>
+        <Link href="/" className="auth-brand" aria-label="WIIT home">WIIT<i aria-hidden="true" /></Link>
+        <div className="auth-heading"><p className="auth-kicker">Owner access</p><h1 id="auth-title">Welcome back</h1><p>Sign in to manage your digital menu.</p></div>
         {step === 'email' ? (
           <form onSubmit={sendCode} className="auth-form">
             <label htmlFor="email">Email address</label>

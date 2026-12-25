@@ -1,7 +1,8 @@
 import { NextResponse } from 'next/server'
 import { supabaseAdmin } from '@/lib/supabase'
 import { createRateLimiter, clientIp } from '@/lib/request-security'
-import { signBaseUrl, signDestination } from '@/lib/signs'
+import { signDestination } from '@/lib/signs'
+import { publicOrigin } from '@/lib/public-origin'
 export const dynamic = 'force-dynamic'
 const limited = createRateLimiter(120, 60_000)
 export async function GET(request: Request, { params }: { params: Promise<{ code: string }> }) {
@@ -14,6 +15,6 @@ export async function GET(request: Request, { params }: { params: Promise<{ code
     const { data, error } = await supabaseAdmin().rpc('sign_resolve', { p_code: code })
     if (error) throw error
     if (!data) return missing()
-    return NextResponse.redirect(new URL(signDestination(data, new URL(request.url).searchParams.get('src')), signBaseUrl()), { status: 302, headers })
+    return NextResponse.redirect(new URL(signDestination(data, new URL(request.url).searchParams.get('src')), publicOrigin()), { status: 302, headers })
   } catch { return new Response('The menu is temporarily unavailable. Please try again.', { status: 503, headers }) }
 }

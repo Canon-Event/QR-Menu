@@ -227,6 +227,8 @@ html:has(#wiit-home-page):has(dialog[open]){overflow:hidden}
 #wiit-home-page .menu-orbit-tile{position:absolute;left:calc(50% + var(--x)*1%);top:calc(48% + var(--y)*1%);width:var(--size);aspect-ratio:1;transform:translate(-50%,-50%) rotate(var(--angle));contain:layout paint;box-shadow:0 3px 12px #13283b0a}
 #wiit-home-page .menu-orbit-tile>img{width:100%;height:100%;object-fit:cover}
 #wiit-home-page .menu-orbit-tile.cover>img{object-position:center 25%}
+#wiit-home-page .menu-orbit-tile.portrait{box-shadow:none}
+#wiit-home-page .menu-orbit-tile.portrait>img{width:auto;height:100%;margin-inline:auto;object-fit:contain;box-shadow:0 3px 12px #13283b0a}
 #wiit-home-page .menu-orbit-tile .cover-title{position:absolute;inset:20% 12%;display:grid;place-content:center;text-align:center;color:#354431;font:500 calc(var(--size)*.23)/1 'Newsreader',Georgia,serif;letter-spacing:-.04em !important}
 #wiit-home-page .menu-orbit-tile .orbit-poster{height:100%;padding:12%;display:flex;flex-direction:column;justify-content:space-between;background:var(--tile-bg);color:var(--tile-ink);overflow:hidden}
 #wiit-home-page .orbit-poster small{font-size:clamp(4px,calc(var(--size)*.06),10px);font-weight:500;letter-spacing:.06em !important;line-height:1.15}
@@ -1314,7 +1316,29 @@ html[data-theme] #wiit-home-page.hydrilla-design :is(#playground,#appearance) .i
 #wiit-home-page.hydrilla-design #appearance .tour-native-phone .tour-phone-stepper{grid-column:1/-1;grid-row:2;margin:0;align-self:start}
 
 /* Ease into the expansion, then reveal links after the header starts moving. */
-@media (min-width:601px){#wiit-home-page.hydrilla-design .nav .nav-links a:last-child{display:block}}
+#wiit-home-page.hydrilla-design .nav-login{
+  display:inline-flex;align-items:center;justify-content:center;flex:none;
+  min-height:44px;padding:0 10px;border-radius:10px;color:inherit;font-size:14px;font-weight:600;white-space:nowrap;
+}
+#wiit-home-page.hydrilla-design .nav-login:hover{background:#edf3fb;color:#174783}
+html[data-theme=dark] #wiit-home-page.hydrilla-design .nav-login:hover{background:#223851;color:#fff}
+@media (min-width:601px){
+  #wiit-home-page.hydrilla-design .nav-links{right:310px}
+  #wiit-home-page.hydrilla-design .nav .nav-links a:last-child{display:block}
+}
+@media (max-width:600px){
+  #wiit-home-page.hydrilla-design .nav-login{font-size:12px;padding-inline:7px}
+  #wiit-home-page.hydrilla-design .nav .nav-action,#wiit-home-page.hydrilla-design .nav > .hero-theme-toggle{display:none}
+  html #wiit-home-page.hydrilla-design .nav .nav-menu-toggle{order:1;display:grid;place-items:center;width:44px;height:44px;padding:0;background:transparent;border:0}
+  #wiit-home-page.hydrilla-design .nav .nav-links #hero-theme-toggle{
+    display:flex;justify-content:space-between;align-items:center;gap:12px;
+    width:100%;min-height:44px;height:auto;padding:12px 14px;border:0;border-radius:8px;
+    background:transparent;color:inherit;font-size:14px;text-align:left;
+  }
+  #wiit-home-page.hydrilla-design .nav .nav-links #hero-theme-toggle span{display:inline;order:-1}
+  #wiit-home-page.hydrilla-design .nav .nav-links #hero-theme-toggle:hover{background:#edf3fb}
+  html[data-theme=dark] #wiit-home-page.hydrilla-design .nav .nav-links #hero-theme-toggle:hover{background:#2b4362}
+}
 @media (prefers-reduced-motion:no-preference){
   #wiit-home-page.hydrilla-design .nav{
     --header-ease:cubic-bezier(.4,0,.2,1);

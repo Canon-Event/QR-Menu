@@ -30,7 +30,7 @@ export function sidebarMarkup(identity: WorkspaceIdentity, active: DashboardView
     .replace(/<a href="#[^"]+" class="nav-link(?: selected)?" data-view="([^"]+)"(?: aria-current="page")?>/g, (_, key: DashboardView) => `<a href="${dashboardViews[key][1]}" class="nav-link${key === active ? ' selected' : ''}" data-view="${key}"${key === active ? ' aria-current="page"' : ''}>`)
     .replaceAll('The Courtyard', escapeHtml(identity.name))
     .replace('>C</span>', `>${escapeHtml(identity.name[0]?.toUpperCase() || 'R')}</span>`)
-    .replace('Menu Only workspace', `${escapeHtml(identity.plan)} workspace`)
+    .replace('Menu Only workspace', `${escapeHtml(identity.plan)} plan`)
     .replace('data-pending>1', `data-pending>${identity.pending}`)
     .replace('<i class="stock-notice" aria-label="Low stock"></i>', identity.lowStock ? '<i class="stock-notice" aria-label="Low stock"></i>' : '')
     .replace('>RO</span>', `>${escapeHtml(initials(identity.owner))}</span>`)
@@ -50,7 +50,11 @@ export function headingMarkup(identity: WorkspaceIdentity, view: DashboardView, 
     menu: 'A place for every dish, and every detail.', ingredients: 'Keep an eye on the ingredients behind your menu.', orders: 'Follow each order from the table to the kitchen.', templates: 'Find a look that belongs with your food.', settings: 'The details that make this restaurant yours.', analytics: 'A closer look at your restaurant’s menu activity.', billing: 'Bring the table, the order, and the bill together.',
   }
   const date = new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'Asia/Kolkata' }).format(new Date())
+  const planLink = view === 'overview' && identity.slug
+    ? `<a class="current-plan-link" href="${dashboardViews.subscription[1]}">Current plan <strong>${escapeHtml(identity.plan)}</strong></a>`
+    : ''
   return referenceMarkup.pageHeader.replace('Design preview', sample ? 'Sample data' : 'Live workspace')
+    .replace('</span></div><h1', `</span>${planLink}</div><h1`)
     .replace('A good day starts here.', view === 'overview' ? 'A good day starts here.' : dashboardViews[view][0])
     .replace(/<p id="page-description">[\s\S]*?<\/p>/, `<p id="page-description">${view === 'overview' ? `Here’s what’s happening at <span data-restaurant>${escapeHtml(identity.name)}</span>.` : descriptions[view] || 'The tools behind a good restaurant experience.'}</p>`)
     .replace('Thu, 26 Nov', escapeHtml(date))
@@ -97,4 +101,6 @@ export function overviewMarkup(data: OverviewData) {
     .replace('Fresh cream and mango pulp', escapeHtml(data.lowStockNames.length ? data.lowStockNames.join(' and ') : 'Your stock is above its thresholds'))
     .replace('<div id="recent-dishes" class="recent-dishes"></div>', `<div id="recent-dishes" class="recent-dishes">${recent || '<p class="helper-copy">Your newest dishes will appear here. Add your first dish to get started.</p>'}</div>`)
     .replace('Menu Only <span class="mini-chip">Current plan', `${escapeHtml(data.plan)} <span class="mini-chip">Current plan`)
+    .replace('Digital menus, four templates, and a place for every dish.', 'View WIIT plans and manage your membership.')
+    .replace('<button class="button secondary" data-view="subscription">Manage plan</button>', `<a class="button secondary" href="${dashboardViews.subscription[1]}">Manage plan</a>`)
 }

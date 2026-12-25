@@ -1,13 +1,13 @@
 import { NextResponse } from 'next/server'
 import { getOwnedRestaurant, rejectUnsafeRequest } from '@/lib/menu-api'
 import { readJsonBody } from '@/lib/request-security'
-import { signBaseUrl } from '@/lib/signs'
+import { publicOrigin } from '@/lib/public-origin'
 import { UUID } from '@/lib/pos'
 export const dynamic = 'force-dynamic'
 async function run(action: string, data: Record<string, unknown> = {}) {
   const auth = await getOwnedRestaurant('digital_menu'); if ('error' in auth) return auth.error
   try {
-    const baseUrl = signBaseUrl()
+    const baseUrl = publicOrigin()
     const result = await auth.supabase.rpc('signs_manage', { p_restaurant_id: auth.restaurantId, p_action: action, p_data: data })
     if (result.error) return NextResponse.json({ error: 'Could not update signs. Check your access and NFC migration.' }, { status: result.error.code === '42501' ? 403 : 503 })
     return NextResponse.json({ signs: result.data, baseUrl }, { headers: { 'Cache-Control': 'private, no-store' } })

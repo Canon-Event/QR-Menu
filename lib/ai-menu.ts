@@ -33,7 +33,16 @@ export const BASIC_MENU_PRESETS: { id: string; name: string; description: string
   { id: 'rose', name: 'Rose café', description: 'Soft & playful', style: { ...DEFAULT_BASIC_STYLE, font: 'poppins', accent: '#8d3c55', background: '#fff3f3', text: '#382832', layout: 'cards', backdrop: 'grid', motion: 'none' } },
   { id: 'minimal', name: 'Studio', description: 'Clean & considered', style: { ...DEFAULT_BASIC_STYLE, accent: '#333333', background: '#fafafa', text: '#242424', layout: 'editorial', backdrop: 'none', motion: 'none' } },
 ]
-export type AiMenuItem = { category: string; name: string; description: string; price: number | null; isVeg: boolean | null; note: string; source?: { page: number; box: [number,number,number,number] } }
+export type AiMenuItem = {
+  category: string | null
+  category_source?: 'printed' | 'inferred' | null
+  name: string
+  description: string
+  price: number | null
+  isVeg: boolean | null
+  note: string
+  source?: { page: number; box: [number,number,number,number] }
+}
 export type AiMenuDraft = { currency: string | null; items: AiMenuItem[]; warnings: string[] }
 const CURRENCIES = ['INR', 'USD', 'EUR', 'GBP', 'AED']
 
@@ -54,8 +63,14 @@ function validateAiMenuDraft(value: unknown, publishing: boolean, editing: boole
   const items = body.items.map((item, index) => {
     if (!item || typeof item !== 'object' || Array.isArray(item)) throw new Error(`Check dish ${index + 1}.`)
     const result: AiMenuItem = {
-      category: text(item.category, 80, !editing), name: text(item.name, 120, !editing), description: text(item.description, 500),
+      category: item.category === null ? null : text(item.category, 80, publishing) || null,
+      name: text(item.name, 120, !editing), description: text(item.description, 500),
       price: item.price, isVeg: item.isVeg, note: text(item.note, 200),
+    }
+    // Older drafts and owner-entered headings have no scanner provenance.
+    if (item.category_source !== undefined) {
+      if (item.category_source !== null && item.category_source !== 'printed' && item.category_source !== 'inferred') throw new Error('Invalid category source.')
+      result.category_source = result.category === null ? null : item.category_source
     }
     if(publishing&&!readPortionName(result.name).name.trim())throw new Error(`Dish ${index+1}: enter its name before publishing.`)
     if (item.source !== undefined) {
@@ -66,7 +81,7 @@ function validateAiMenuDraft(value: unknown, publishing: boolean, editing: boole
     if (result.price !== null && (typeof result.price !== 'number' || !Number.isFinite(result.price) || result.price < 0 || result.price > 1_000_000 || Math.abs(Math.round(result.price * 100) - result.price * 100) > 0.00001)) throw new Error(`Dish ${index + 1}: enter a price with up to two decimal places.`)
     if (result.isVeg !== null && typeof result.isVeg !== 'boolean') throw new Error(`Dish ${index + 1}: check the dietary label.`)
     if (publishing && (result.price === null || result.isVeg === null)) throw new Error(`Dish ${index + 1}: confirm its price and vegetarian/non-vegetarian label before publishing.`)
-    const key = `${result.category.toLowerCase()}\n${result.name.toLowerCase()}`
+    const key = JSON.stringify([result.category?.toLowerCase(), result.name.toLowerCase()])
     if (publishing && seen.has(key)) throw new Error(`Duplicate dish: ${result.name}. Rename its size or remove the duplicate.`)
     seen.add(key)
     return result
@@ -80,15 +95,26 @@ export function parseEditableAiMenuDraft(value: unknown): AiMenuDraft { return v
 /** Two readings are a review aid, not proof of correctness. Disagreements need owner input. */
 export function compareAiMenuDrafts(first: AiMenuDraft, second: AiMenuDraft): AiMenuDraft {
   const normalize = (value: string) => value.trim().replace(/\s+/g, ' ').toLocaleLowerCase()
-  const key = (item: AiMenuItem) => `${normalize(item.category)}\n${normalize(item.name)}`
+  const key = (item: AiMenuItem) => JSON.stringify([normalize(item.category ?? ''), normalize(item.name)])
   const candidates = new Map<string, number[]>()
   second.items.forEach((item, index) => candidates.set(key(item), [...(candidates.get(key(item)) || []), index]))
   const used = new Set<number>()
   const note = (original: string, warning: string) => [warning, original].filter(Boolean).join(' ').slice(0, 200)
   let unmatched = false, disagreements = false
-  const items = first.items.map(item => {
+  const items = first.items.map((item, index) => {
     const match = candidates.get(key(item))?.shift()
     if (match === undefined) {
+      // For an otherwise unique row at the same position, keep a disputed heading unresolved.
+      // Repeated names in separate sections must never be collapsed.
+      const other = second.items[index]
+      const sameName = (row: AiMenuItem) => normalize(row.name) === normalize(item.name)
+      if (other && sameName(other) && first.items.filter(sameName).length === 1 && second.items.filter(sameName).length === 1) {
+        used.add(index)
+        disagreements = true
+        return { ...item, category: null, category_source: null,
+          price: item.price === other.price ? item.price : null, isVeg: item.isVeg === other.isVeg ? item.isVeg : null,
+          note: note(item.note, 'Section headings differ. Check this row against the original photo.') }
+      }
       unmatched = true
       return { ...item, price: null, isVeg: null, note: note(item.note, 'Found in only one reading. Confirm the dish and price against the photo, or remove it.') }
     }
@@ -98,7 +124,8 @@ export function compareAiMenuDrafts(first: AiMenuDraft, second: AiMenuDraft): Ai
     if (item.price !== other.price) { disagreements = true; issues.push(`Price differs (${item.price ?? '?'} vs ${other.price ?? '?'}).`) }
     if (item.isVeg !== other.isVeg) { disagreements = true; issues.push('Dietary labels differ.') }
     if (normalize(item.description) !== normalize(other.description)) { disagreements = true; issues.push('Check description.') }
-    return { ...item, price: item.price === other.price ? item.price : null, isVeg: item.isVeg === other.isVeg ? item.isVeg : null, note: note(item.note, issues.join(' ')) }
+    const source = other.category_source === 'inferred' ? 'inferred' : item.category_source
+    return { ...item, category_source: source, price: item.price === other.price ? item.price : null, isVeg: item.isVeg === other.isVeg ? item.isVeg : null, note: note(item.note, issues.join(' ')) }
   })
   second.items.forEach((item, index) => {
     if (!used.has(index)) {
@@ -111,7 +138,7 @@ export function compareAiMenuDrafts(first: AiMenuDraft, second: AiMenuDraft): Ai
     'Two AI readings can repeat the same mistake. Check every row, price and category against the original photo.',
     ...(first.currency !== second.currency ? ['The readings disagree on currency. Confirm it from the original menu.'] : []),
     ...(unmatched ? ['Some dishes appeared in only one reading. Check for omissions, duplicates and incorrect categories.'] : []),
-    ...(disagreements ? ['Some readings disagree. Resolve the flagged prices and labels before publishing.'] : []),
+    ...(disagreements ? ['Some readings disagree. Check flagged headings, prices and labels before publishing.'] : []),
     ...first.warnings, ...second.warnings,
   ]
   return parseAiMenuDraft({ currency: first.currency === second.currency ? first.currency : null, items, warnings: [...new Set(warnings)].slice(0, 20) })
@@ -166,14 +193,21 @@ export function safeBasicStyle(value: unknown) {
 
 // No free-form HTML, CSS, links, dietary inference or database operations from the model.
 export const AI_MENU_SCHEMA = {
-  type: 'object', additionalProperties: false, required: ['currency', 'items', 'warnings'],
+  type: 'object', additionalProperties: false, required: ['headings', 'currency', 'items', 'warnings'],
   properties: {
+    headings: { type: 'array', items: {
+      type: 'object', additionalProperties: false, required: ['page', 'name'],
+      properties: { page: { type: 'integer' }, name: { type: 'string' } },
+    } },
     currency: { type: ['string', 'null'], enum: [...CURRENCIES, null] },
     warnings: { type: 'array', maxItems: 20, items: { type: 'string' } },
     items: { type: 'array', minItems: 1, maxItems: AI_MENU_MAX_ITEMS, items: {
-      type: 'object', additionalProperties: false, required: ['category', 'name', 'description', 'price', 'isVeg', 'note'],
+      type: 'object', additionalProperties: false, required: ['page', 'category', 'category_source', 'name', 'description', 'price', 'isVeg', 'note'],
       properties: {
-        category: { type: 'string' }, name: { type: 'string' }, description: { type: 'string' },
+        page: { type: 'integer' },
+        category: { type: ['string', 'null'] },
+        category_source: { type: ['string', 'null'], enum: ['printed', 'inferred', null] },
+        name: { type: 'string' }, description: { type: 'string' },
         price: { type: ['number', 'null'], minimum: 0, maximum: 1_000_000 },
         isVeg: { type: ['boolean', 'null'] }, note: { type: 'string' },
       },

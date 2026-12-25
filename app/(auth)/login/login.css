@@ -1,0 +1,121 @@
+#wiit-auth-page {
+  color-scheme: dark;
+  --auth-bg: #0c1523;
+  --auth-glow: #213b60;
+  --auth-surface: #142236;
+  --auth-field: #0e1c2e;
+  --auth-line: #344b68;
+  --auth-field-line: #405874;
+  --auth-text: #e7effb;
+  --auth-muted: #b3c8e2;
+  --auth-placeholder: #9bb1cd;
+  --auth-link: #bdd8ff;
+  --auth-focus: #92b8ec;
+  --auth-ring: #29496e;
+  --auth-action: #d4e5ff;
+  --auth-action-hover: #edf4ff;
+  --auth-action-text: #18304f;
+  --auth-success: #9ce4bf;
+  --auth-success-bg: #17382f;
+  --auth-error: #ffbecb;
+  --auth-error-bg: #432639;
+  --auth-shadow: #0008;
+  display: grid;
+  place-items: center;
+  min-height: 100svh;
+  padding: 24px clamp(16px, 5vw, 24px);
+  background: radial-gradient(ellipse 70% 66% at 50% 0%, var(--auth-glow), transparent 85%), var(--auth-bg);
+  color: var(--auth-text);
+  font-family: 'DM Sans', Arial, sans-serif;
+}
+
+#wiit-auth-page[data-theme='light'] {
+  color-scheme: light;
+  --auth-bg: #eef4fd;
+  --auth-glow: #dce9fb;
+  --auth-surface: #fff;
+  --auth-field: #f8fafd;
+  --auth-line: #d6e2f1;
+  --auth-field-line: #aabdd4;
+  --auth-text: #142238;
+  --auth-muted: #52677f;
+  --auth-placeholder: #576b84;
+  --auth-link: #34577f;
+  --auth-focus: #436b9e;
+  --auth-ring: #e9f1fd;
+  --auth-action: #111820;
+  --auth-action-hover: #293847;
+  --auth-action-text: #fff;
+  --auth-success: #266447;
+  --auth-success-bg: #ebf7ef;
+  --auth-error: #9a3448;
+  --auth-error-bg: #fff0f3;
+  --auth-shadow: #304e7b32;
+}
+
+#wiit-auth-page .auth-card {
+  width: min(100%, 430px);
+  padding: clamp(24px, 6vw, 36px);
+  border: 1px solid var(--auth-line);
+  border-radius: 24px;
+  background: var(--auth-surface);
+  color: inherit;
+  box-shadow: 0 20px 55px -25px var(--auth-shadow);
+}
+
+#wiit-auth-page .auth-brand { display: inline-flex; align-items: flex-start; gap: 5px; color: inherit; font-size: 29px; font-weight: 700; line-height: 1; letter-spacing: -2px; }
+#wiit-auth-page .auth-brand i { width: 6px; height: 6px; margin-top: 3px; border-radius: 50%; background: var(--auth-link); }
+#wiit-auth-page .auth-heading { margin: 32px 0 24px; }
+#wiit-auth-page .auth-kicker { margin: 0 0 8px; color: var(--auth-link); font-size: 11px; font-weight: 650; letter-spacing: .1em; text-transform: uppercase; }
+#wiit-auth-page .auth-heading h1 { margin: 0; font-size: clamp(30px, 5vw, 36px); line-height: 1.1; letter-spacing: -.045em; }
+#wiit-auth-page :is(.auth-heading > p:last-child, .auth-note, .auth-footer) { color: var(--auth-muted); }
+#wiit-auth-page .auth-heading > p:last-child { margin: 8px 0 0; font-size: 15px; }
+#wiit-auth-page .auth-form label { color: var(--auth-text); font-size: 14px; font-weight: 600; }
+
+#wiit-auth-page .auth-form input {
+  width: 100%;
+  min-height: 49px;
+  padding: 11px 13px;
+  border: 1px solid var(--auth-field-line);
+  border-radius: 10px;
+  background: var(--auth-field);
+  color: var(--auth-text);
+  font: inherit;
+  font-size: 16px;
+}
+
+#wiit-auth-page .auth-form input::placeholder { color: var(--auth-placeholder); opacity: 1; }
+#wiit-auth-page .auth-form input:focus { outline: none; border-color: var(--auth-focus); box-shadow: 0 0 0 3px var(--auth-ring); }
+#wiit-auth-page .auth-form .auth-code-input { letter-spacing: .35em; font-size: 20px; text-align: center; }
+
+#wiit-auth-page .auth-submit {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+  margin-top: 6px;
+  padding: 11px 14px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--auth-action);
+  color: var(--auth-action-text);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+#wiit-auth-page .auth-submit:hover:not(:disabled) { background: var(--auth-action-hover); }
+#wiit-auth-page .auth-submit:disabled { cursor: default; opacity: .65; }
+#wiit-auth-page .auth-note { margin: 4px 0 0; font-size: 12px; line-height: 1.55; text-align: center; }
+#wiit-auth-page .auth-secondary { gap: 12px; }
+#wiit-auth-page .auth-secondary button { min-height: 44px; color: var(--auth-link); font-size: 13px; }
+#wiit-auth-page .auth-secondary button:disabled { color: var(--auth-muted); }
+#wiit-auth-page :is(.auth-message, .auth-error) { margin: 12px 0 0; border-radius: 8px; padding: 9px 11px; font-size: 13px; line-height: 1.5; }
+#wiit-auth-page .auth-message { color: var(--auth-success); background: var(--auth-success-bg); }
+#wiit-auth-page .auth-error { color: var(--auth-error); background: var(--auth-error-bg); }
+#wiit-auth-page .auth-footer { margin: 24px 0 0; border-top: 1px solid var(--auth-line); padding-top: 18px; font-size: 13px; line-height: 1.7; }
+#wiit-auth-page .auth-footer a { color: var(--auth-link); font-weight: 650; }
+#wiit-auth-page :is(.auth-footer a, .auth-secondary button:enabled):hover { text-decoration: underline; text-underline-offset: 3px; }
+#wiit-auth-page :is(a, button):focus-visible { outline: 2px solid var(--auth-focus); outline-offset: 3px; }

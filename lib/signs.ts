@@ -8,11 +8,6 @@ export type MenuSign = {
   public_code: string; label: string; status: 'unprogrammed' | 'programmed' | 'tested' | 'disabled';
   tested_ios: boolean; tested_android: boolean; last_tested_at: string | null; created_at: string; updated_at: string;
 }
-export function signBaseUrl() {
-  const url = new URL(process.env.NEXT_PUBLIC_BASE_URL || '')
-  if (!['https:', 'http:'].includes(url.protocol) || url.username || url.password || url.pathname !== '/' || url.search || url.hash) throw new Error('Configure NEXT_PUBLIC_BASE_URL with the public website origin.')
-  return url.origin
-}
 export function signUrl(base: string, code: string, source: 'nfc' | 'qr') {
   return `${base}/s/${code}?src=${source}`
 }

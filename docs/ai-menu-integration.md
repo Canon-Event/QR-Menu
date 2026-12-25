@@ -6,7 +6,7 @@ The default reader uses pretrained PaddleOCR in an owner's browser worker. Our s
 
 The import page uses a compact editor beside the shared customer-menu renderer. Category tabs, search, review filters and pagination keep long menus manageable. Selecting a dish opens its description, category and dietary controls and highlights it in the preview. Half/Full prices remain independent; an unlisted portion stays blank. **View in original photo** uses the scanned row's coordinates, and **Original photo** accepts local reattachments without scanning again.
 
-**Confirm item** records an owner's review only when names, categories, listed prices and dietary labels are complete. Changing a price, name, category or portion invalidates its review. The footer shows actual review counts. The Publish step retains the final explicit owner confirmation and existing server/SQL validation.
+**Confirm item** records an owner's review only when names, listed prices and dietary labels are complete. Leave Category blank when a heading is unclear. The editor shows these rows under Uncategorised. For an existing installation, rerun the idempotent `supabase/phase-ai-menu.sql` to enable publishing with a null category ID. Changing a price, name, category or portion invalidates its review. The footer shows actual review counts. The Publish step retains the final explicit owner confirmation and existing server/SQL validation.
 
 **Save draft** persists private edits, appearance and item review status through the owner-authenticated API without reserving another scan. It can update only that restaurant's ready, unpublished job. It does not change live dishes or appearance. Unsaved edits also stay in browser storage; a server-saved draft can be restored on another browser. Photos remain local. Existing Supabase service-role access is sufficient; new installations receive explicit job SELECT/UPDATE grants in the base migration.
 
@@ -107,7 +107,9 @@ The request has three useful parts:
 
 When comparison is enabled, two independent requests run concurrently. A price or dietary disagreement becomes unconfirmed; a dish seen in only one reading is included as unconfirmed for inspection. Conflicting currencies are left unconfirmed. If either provider request fails, the scan fails rather than silently presenting a single reading as checked. Identical errors can appear in both readings, so matching results still require a human check. There is no automatic retry.
 
-Illustrative output:
+The online reader lists headings per page before assigning dishes. Both readers use section layout, columns and dividers. A direct heading has `category_source: "printed"`. A link inferred from a visual continuation has `category_source: "inferred"` and appears in the review editor. Rows without a clear heading use `category: null` and `category_source: null`. Editing a category clears the scanner attribution.
+
+Example draft
 
 ```json
 {
@@ -115,6 +117,7 @@ Illustrative output:
   "items": [
     {
       "category": "Drinks",
+      "category_source": "printed",
       "name": "Lassi",
       "description": "",
       "price": 90,

@@ -536,6 +536,7 @@ catch { } document.documentElement.dataset.theme = theme; })();
     const navigation = header.querySelector('.nav-links');
     const menu = document.getElementById('nav-menu-toggle');
     const theme = document.getElementById('hero-theme-toggle');
+    const desktopAction = theme.nextElementSibling;
     const mobile = matchMedia('(max-width:600px)');
     let hovering = false;
     let pending = false;
@@ -550,7 +551,6 @@ catch { } document.documentElement.dataset.theme = theme; })();
         // Wheel easing emits many frames; only restyle when header state changes.
         if (compact !== previousCompact) {
             header.dataset.compact = String(compact);
-            theme.inert = false;
             previousCompact = compact;
         }
         if (hidden !== previousHidden) {
@@ -564,6 +564,17 @@ catch { } document.documentElement.dataset.theme = theme; })();
         menu.setAttribute('aria-expanded', 'false');
         menu.setAttribute('aria-label', 'Open navigation');
         update();
+    }
+    function positionControls() {
+        // Keep one theme control and match the tab order to the mobile header.
+        if (mobile.matches) {
+            header.append(menu, navigation);
+            navigation.append(theme);
+        }
+        else if (theme.parentElement === navigation) {
+            desktopAction.before(navigation, menu, theme);
+        }
+        closeMenu();
     }
     scope.listen(window, 'scroll', () => {
         if (!pending) {
@@ -595,11 +606,11 @@ catch { } document.documentElement.dataset.theme = theme; })();
         closeMenu(); });
     scope.listen(document, 'pointerdown', event => { if (!header.contains(event.target))
         closeMenu(); });
-    scope.listen(mobile, 'change', closeMenu);
+    scope.listen(mobile, 'change', positionControls);
     const labelTheme = () => theme.setAttribute('aria-label', document.documentElement.dataset.theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode');
     scope.listen(theme, 'click', labelTheme);
     labelTheme();
-    update();
+    positionControls();
 })();
 
 (() => {

@@ -1,5 +1,5 @@
 const {test}=require('node:test'),assert=require('node:assert/strict')
-const {loadServer}=require('./helpers/load-server.cjs'),{draft,style,png}=require('./helpers/ai-menu-fixture.cjs')
+const {loadServer}=require('./helpers/load-server.cjs'),{draft,style,png,reading}=require('./helpers/ai-menu-fixture.cjs')
 const shared=loadServer('lib/ai-menu.ts')
 const provider=env=>loadServer('lib/ai-menu-server.ts',{}, {GEMINI_API_KEY:'fixture-key',...env})
 test('draft validation keeps unknown prices and dietary labels unresolved; publishing requires owner corrections',()=>{
@@ -40,12 +40,19 @@ test('provider request is authenticated server-side and schema constrained; thou
     assert.equal(new URL(url).host,'generativelanguage.googleapis.com');assert.equal(new URL(url).search,'')
     assert.equal(options.headers['x-goog-api-key'],'fixture-key');assert.equal(options.redirect,'error')
     const request=JSON.parse(options.body);assert.equal(request.generationConfig.responseMimeType,'application/json');assert.equal(request.generationConfig.responseSchema.type,'OBJECT')
+    const schema = request.generationConfig.responseSchema
+    assert.ok(schema.required.includes('headings'))
+    assert.equal(schema.properties.items.items.properties.category.nullable, true)
+    assert.ok(schema.properties.items.items.required.includes('category_source'))
+    assert.match(request.systemInstruction.parts[0].text, /columns, sections, borders/)
     assert.equal(request.generationConfig.responseSchema.properties.items.items.properties.price.nullable,true)
     assert.equal(request.generationConfig.responseSchema.properties.items.items.properties.isVeg.nullable,true)
     assert.equal(request.contents[0].parts[0].inlineData.mimeType,'image/png');assert.match(request.contents[0].parts.at(-1).text,/every menu row/i);assert.equal(request.tools,undefined)
-    return Response.json({candidates:[{finishReason:'STOP',content:{parts:[{thought:true,text:'ignore'},{text:JSON.stringify(draft())}]}}]})
+    return Response.json({candidates:[{finishReason:'STOP',content:{parts:[{thought:true,text:'ignore'},{text:JSON.stringify(reading())}]}}]})
   }
-  assert.deepEqual(await provider().extractMenu([{bytes:png(),mime:'image/png'}]),draft())
+  const expected = draft()
+  expected.items[0].category_source = 'printed'
+  assert.deepEqual(await provider().extractMenu([{bytes:png(),mime:'image/png'}]),expected)
 })
 test('two readings flag missing sections, invented rows, conflicting prices and ambiguous currency instead of guessing',()=>{
   const item=(category,name,price)=>({category,name,price,isVeg:null,description:'',note:''})
@@ -70,10 +77,10 @@ test('unfinished owner edits recover locally but remain invalid to publish',()=>
 test('verification performs two independent provider requests and fails closed if either read fails',async t=>{
   const old=global.fetch;t.after(()=>global.fetch=old);let calls=0
   const first=draft(),second=draft();second.items[0].price=95
-  global.fetch=async()=>Response.json({candidates:[{finishReason:'STOP',content:{parts:[{text:JSON.stringify(++calls===1?first:second)}]}}]})
+  global.fetch=async()=>Response.json({candidates:[{finishReason:'STOP',content:{parts:[{text:JSON.stringify(reading(++calls===1?first:second))}]}}]})
   const result=await provider().extractMenu([{bytes:png(),mime:'image/png'}],true)
   assert.equal(calls,2);assert.equal(result.items[0].price,null);assert.match(result.items[0].note,/90 vs 95/)
-  calls=0;global.fetch=async()=>++calls===1?Response.json({candidates:[{finishReason:'STOP',content:{parts:[{text:JSON.stringify(first)}]}}]}):new Response('private upstream details',{status:429})
+  calls=0;global.fetch=async()=>++calls===1?Response.json({candidates:[{finishReason:'STOP',content:{parts:[{text:JSON.stringify(reading(first))}]}}]}):new Response('private upstream details',{status:429})
   await assert.rejects(provider().extractMenu([{bytes:png(),mime:'image/png'}],true),e=>e.status===429&&!e.message.includes('private'))
   assert.equal(calls,2)
   const images=[{bytes:png(),mime:'image/png'}];assert.notEqual(provider().menuImageFingerprint(images,true),provider().menuImageFingerprint(images,false))
@@ -90,4 +97,41 @@ test('upstream failures, refusals, truncation and invalid JSON produce safe reco
   global.fetch=async()=>{throw new Error('network fixture-key')};await assert.rejects(provider().extractMenu([]),e=>e.status===504&&!e.message.includes('fixture-key'))
   await assert.rejects(provider({GEMINI_API_KEY:''}).extractMenu([]),e=>e.status===503)
   await assert.rejects(provider({GEMINI_MENU_MODEL:'../../evil'}).extractMenu([]),e=>e.status===503)
+})
+
+test('online reading keeps printed headings page-local and marks layout inferences', async t => {
+  const old = global.fetch
+  t.after(() => { global.fetch = old })
+  const response = reading()
+  const base = response.items[0]
+  response.headings.push({page: 2, name: 'The 5 o’clock Table'})
+  response.items = [
+    { ...base, name: 'Chocolate Cake' },
+    { ...base, name: 'Soup', category: 'Starters' },
+    { ...base, name: 'Coffee', page: 2 },
+    { ...base, name: 'One', page: 2, category: 'The 5 o’clock Table', category_source: 'inferred' },
+    { ...base, name: 'Two', page: 2, category: null, category_source: null },
+  ]
+  global.fetch = async () => Response.json({candidates:[{finishReason:'STOP',content:{parts:[{text:JSON.stringify(response)}]}}]})
+  const image = {bytes:png(),mime:'image/png'}
+  const result = await provider().extractMenu([image, image])
+  assert.deepEqual(result.items.map(i => [i.category, i.category_source]), [
+    ['Drinks','printed'], [null,null], [null,null], ['The 5 o’clock Table','inferred'], [null,null],
+  ])
+  assert.deepEqual(shared.parseEditableAiMenuDraft(result),result)
+  assert.throws(() => shared.parseAiMenuDraft({...result, items:[{...base,category_source:'invented'}]}), /category source/)
+})
+
+test('category disputes leave a unique row unassigned without merging repeated dish names', () => {
+  const a = draft(), b = draft()
+  a.items[0].category_source = 'printed'
+  b.items[0].category_source = 'inferred'
+  assert.equal(shared.compareAiMenuDrafts(a,b).items[0].category_source, 'inferred')
+  b.items[0].category = 'Another heading'
+  const combined = shared.compareAiMenuDrafts(a, b)
+  assert.equal(combined.items.length, 1)
+  assert.equal(combined.items[0].category, null)
+  assert.equal(combined.items[0].category_source, null)
+  a.items.push({...b.items[0]})
+  assert.equal(shared.compareAiMenuDrafts(a, a).items.length, 2)
 })

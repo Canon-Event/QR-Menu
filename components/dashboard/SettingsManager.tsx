@@ -7,7 +7,7 @@ import QRCode from 'qrcode'
 import type { MenuMode, Restaurant } from '@/types'
 import MenuModeSelector from './MenuModeSelector'
 
-type Props = { restaurant: Restaurant; displayName: string; email: string; qrDataUrl: string; initialTab: string }
+type Props = { restaurant: Restaurant; displayName: string; email: string; qrDataUrl: string; menuOrigin: string; initialTab: string }
 const tabs = [['restaurant', 'Restaurant'], ['menu_mode', 'Menu mode'], ['qr', 'QR code'], ['account', 'Account']] as const
 
 async function save(body: object) {
@@ -17,7 +17,7 @@ async function save(body: object) {
   return result
 }
 
-export default function SettingsManager({ restaurant: initial, displayName: initialName, email, qrDataUrl, initialTab }: Props) {
+export default function SettingsManager({ restaurant: initial, displayName: initialName, email, qrDataUrl, menuOrigin, initialTab }: Props) {
   const router = useRouter()
   const [restaurant, setRestaurant] = useState(initial)
   const [menuMode, setMenuMode] = useState<MenuMode>(initial.menu_mode ?? 'ordering')
@@ -33,13 +33,13 @@ export default function SettingsManager({ restaurant: initial, displayName: init
   useEffect(() => {
     let active = true
     const timer = window.setTimeout(() => {
-      const menuUrl = `${window.location.origin}/menu/${restaurant.slug}`
+      const menuUrl = `${menuOrigin}/menu/${encodeURIComponent(restaurant.slug)}`
       QRCode.toDataURL(menuUrl, { width: 400, margin: qr.margin, color: { dark: qr.foreground, light: qr.background } })
         .then(dataUrl => { if (active) setLiveQrDataUrl(dataUrl) })
         .catch(() => { if (active) notify('error', 'Could not preview those QR settings.') })
     }, 60)
     return () => { active = false; window.clearTimeout(timer) }
-  }, [qr.foreground, qr.background, qr.margin, restaurant.slug])
+  }, [qr.foreground, qr.background, qr.margin, restaurant.slug, menuOrigin])
   function chooseTab(next: string) { setTab(next); setMessage(null); router.replace(`/dashboard/settings${next === 'restaurant' ? '' : `?tab=${next}`}`, { scroll: false }) }
 
   async function submitRestaurant(event: FormEvent) {

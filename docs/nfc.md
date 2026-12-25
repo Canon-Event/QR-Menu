@@ -7,7 +7,10 @@ Deploy the application after applying the migration.
 
 Set `NEXT_PUBLIC_BASE_URL` to the production HTTPS origin (no path, query or trailing
 configuration beyond the origin). See `.env.local.example` for the full environment.
-It controls copied links, exports and redirect destinations. Keep this domain active:
+It controls copied links, exports and redirect destinations. On hosted Vercel, a
+missing or local value falls back to the project's stable production domain when
+Vercel system environment variables are enabled. Save Production setting changes
+and redeploy before copying new links. Keep this domain active:
 a permanent path cannot survive losing its domain.
 
 ## Restaurant setup

@@ -1,5 +1,5 @@
 const {test}=require('node:test'),assert=require('node:assert/strict'),{randomUUID}=require('node:crypto')
-const {NextResponse}=require('next/server'),{loadServer}=require('./helpers/load-server.cjs'),{aiDatabase,draft,style,png}=require('./helpers/ai-menu-fixture.cjs')
+const {NextResponse}=require('next/server'),{loadServer}=require('./helpers/load-server.cjs'),{aiDatabase,draft,style,png,reading}=require('./helpers/ai-menu-fixture.cjs')
 async function fixture(){
   const h=await aiDatabase();let signedIn=true,providerCalls=0
   async function rpc(name,args,admin=false){
@@ -20,7 +20,7 @@ async function fixture(){
     '@/lib/supabase':{supabaseAdmin:()=>({rpc:(n,a)=>rpc(n,a,true),from})},
   },{GEMINI_API_KEY:'fixture-key',SUPABASE_SERVICE_ROLE_KEY:'fixture-service'})
   const oldFetch=global.fetch
-  global.fetch=async()=>{providerCalls++;return Response.json({candidates:[{finishReason:'STOP',content:{parts:[{text:JSON.stringify(draft())}]}}]})}
+  global.fetch=async()=>{providerCalls++;return Response.json({candidates:[{finishReason:'STOP',content:{parts:[{text:JSON.stringify(reading())}]}}]})}
   function upload(id=randomUUID(),bytes=png(),type='image/png',headers={},verify){const form=new FormData();form.set('requestId',id);if(verify!==undefined)form.set('verify',verify);form.append('photos',new File([bytes],'menu.png',{type}));return new Request('https://menu.test/api/menu/ai',{method:'POST',headers,body:form})}
   function patch(body,headers={}){return new Request('https://menu.test/api/menu/ai',{method:'PATCH',headers:{'Content-Type':'application/json',...headers},body:JSON.stringify(body)})}
   return {...h,route,upload,patch,calls:()=>providerCalls,signOut:()=>signedIn=false,close:async()=>{global.fetch=oldFetch;await h.db.close()}}
@@ -36,7 +36,7 @@ test('real HTTP route validates origin, uploads and authentication before spendi
 test('verified scan uses two calls, stores disagreements for review, and caches mode-specific retries',async t=>{
   const f=await fixture();t.after(()=>f.close());let calls=0
   const first=draft(),second=draft();second.items[0].price=95;second.items.push({...second.items[0],name:'Iced Tea',price:22})
-  global.fetch=async()=>Response.json({candidates:[{finishReason:'STOP',content:{parts:[{text:JSON.stringify(++calls===1?first:second)}]}}]})
+  global.fetch=async()=>Response.json({candidates:[{finishReason:'STOP',content:{parts:[{text:JSON.stringify(reading(++calls===1?first:second))}]}}]})
   const id=randomUUID(),response=await f.route.POST(f.upload(id,undefined,undefined,{},'true'));assert.equal(response.status,200)
   const checked=(await response.json()).draft;assert.equal(calls,2);assert.equal(checked.items.length,2);assert.equal(checked.items[0].price,null);assert.equal(checked.items[1].price,null)
   assert.match(checked.items[1].note,/only one reading/);assert.deepEqual((await (await f.route.GET()).json()).job.draft,checked)
@@ -114,4 +114,26 @@ test('draft saving persists incomplete edits privately, without scanning, and re
   assert.equal((await f.route.PATCH(f.patch({...body,reviewedKeys:'bad'}))).status,400)
   assert.equal((await f.route.PATCH(f.patch({...body,id:'invalid'}))).status,400)
   f.signOut();assert.equal((await f.route.PATCH(f.patch(body))).status,401)
+})
+
+test('owner can save and publish a null category alongside printed sections without creating a fallback', async t => {
+  const f = await fixture()
+  t.after(() => f.close())
+  const value = draft()
+  value.items[0].category_source = 'printed'
+  value.items.push({...value.items[0], name:'Unassigned', category:null, category_source:null})
+  const id = await f.ready(value)
+  const input = {id,draft:value,style,useBasic:true,reviewed:true}
+  assert.equal((await f.route.PATCH(f.patch({...input,action:'draft'}))).status,200)
+  const restored = (await (await f.route.GET()).json()).job.draft
+  assert.deepEqual(restored.items, value.items)
+  const result = await f.route.PATCH(f.patch({...input,action:'publish'}))
+  assert.equal(result.status,200)
+  assert.equal((await result.json()).categories,1)
+  await f.db.exec('reset role')
+  assert.deepEqual((await f.db.query('select name from categories')).rows,[{name:'Drinks'}])
+  assert.equal((await f.db.query("select category_id from dishes where name='Unassigned'")).rows[0].category_id,null)
+  const second = {...value,items:[value.items[1]]}
+  const nextId = await f.ready(second)
+  assert.equal((await f.route.PATCH(f.patch({...input,id:nextId,draft:second,action:'publish'}))).status,409)
 })

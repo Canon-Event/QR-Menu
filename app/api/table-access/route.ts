@@ -1,4 +1,5 @@
-import { signBaseUrl, signUrl, type MenuSign } from '@/lib/signs'
+import { signUrl, type MenuSign } from '@/lib/signs'
+import { publicOrigin } from '@/lib/public-origin'
 import { staffAuth } from '@/lib/staff-server'
 import { rejectUnsafeRequest } from '@/lib/menu-api'
 import { readJsonBody } from '@/lib/request-security'
@@ -10,7 +11,7 @@ export async function GET(request: Request) {
   const { data, error } = await auth.supabase.rpc('table_access_staff', { p_restaurant_id: auth.restaurantId, p_action: 'state', p_data: {} })
   if (!error && data?.tables) {
     const signs = await auth.supabase.rpc('signs_manage', { p_restaurant_id: auth.restaurantId, p_action: 'state', p_data: {} })
-    try { const base = signBaseUrl(); data.tables = data.tables.map((table: { id: string }) => {
+    try { const base = publicOrigin(); data.tables = data.tables.map((table: { id: string }) => {
       const sign = (signs.data as MenuSign[] | null)?.find(s => s.table_id === table.id && s.status !== 'disabled')
       return { ...table, nfc_url: sign ? signUrl(base, sign.public_code, 'nfc') : null }
     }) } catch { /* The approval panel remains usable before NFC configuration. */ }

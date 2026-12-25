@@ -56,9 +56,10 @@ test('heading matching stays within a column and supports mixed-case headings aw
     line('Dessert',80,300,90),line('Cake',20,340,60),line('5.00',240,340,40),line('Tea',320,340,60),line('2.00',540,340,40),
     line('Entrées',400,450,80),line('Fries',320,490,80),line('4.00',540,490,40),
   ]))
-  assert.deepEqual(draft.items.map(i=>[i.name,i.category]),[['Fries','Sides'],['Water','Drinks'],['Cake','Dessert'],['Tea','Drinks'],['Fries','Entrées']])
+  assert.deepEqual(draft.items.map(i=>[i.name,i.category]),[['Fries','Sides'],['Water','Drinks'],['Tea','Drinks'],['Cake','Dessert'],['Fries','Entrées']])
+  assert.equal(draft.items.find(i=>i.name==='Tea').category_source,'inferred')
   const missing=m.draftFromOcr(upload([line('SIDES',90,80,60),line('Water',320,120,70),line('1.50',540,120,40)]))
-  assert.equal(missing.items[0].category,'General','A missing heading must not borrow the other column’s heading')
+  assert.equal(missing.items[0].category,null,'A missing heading must not borrow the other column’s heading')
 })
 test('matches staggered columns with literal names/prices and normalized original-row references',()=>{
   const draft=m.draftFromOcr(upload([line('MAIN COURSE',30,80),line('Cheeseburger',30,120),line('$34',210,120,35),line('APPETIZERS',320,280),line('Fruit Salad',320,320),line('$13',510,320,35),line('BEVERAGE',30,500),line('Iced Coffee',30,540),line('S23',210,540,35)]))
@@ -81,4 +82,33 @@ test('rejects oversized observations, fabricated coordinates and invalid sources
   assert.throws(()=>m.draftFromOcr(upload([line('Only a title',30,80)])),/No dish/)
   const draft=m.draftFromOcr(upload([line('Lassi INR 90',30,120,230)]));draft.items[0].source.box=[0,0,3,1]
   assert.throws(()=>shared.parseAiMenuDraft(draft),/source/)
+})
+
+test('read each printed section in order, with literal custom labels regardless of dish names', () => {
+  const result=m.draftFromOcr(upload([
+    line('After 5 • घर',30,35,145),line('Specials & Co.',350,35,155),
+    line('Ice Cream',20,80),line('95',240,80,35),line('Soup',330,80),line('125',540,80,35),
+    line('Biryani',20,115),line('190',240,115,35),line('Ice Cream',330,115),line('60',540,115,35),
+  ]))
+  assert.deepEqual(result.items.map(i=>[i.name,i.category,i.category_source]),[
+    ['Ice Cream','After 5 • घर','printed'], ['Biryani','After 5 • घर','printed'],
+    ['Soup','Specials & Co.','printed'], ['Ice Cream','Specials & Co.','printed'],
+  ])
+})
+
+test('page boundaries, visual dividers and unreadable labels stop heading inheritance', () => {
+  const input = upload([
+    line('General',20,15),line('Tea',20,50),line('20',230,50,35),
+    line('Soup',20,145),line('90',230,145,35),
+    line('From the oven',20,200),line('Shake',20,240),line('175',230,240,35),
+    line('BLURRED',20,285,110,0.5),line('Sandwich',20,320),line('75',230,320,35),
+  ])
+  input.pages[0].dividers=[{axis:'y',at:0.125,start:0,end:0.48}]
+  input.pages.push(upload([line('OUR MENU',20,25),line('Tea',20,65),line('70',240,65,35)]).pages[0])
+  input.imageHashes.push('b'.repeat(64))
+  const result=m.draftFromOcr(input)
+  assert.deepEqual(result.items.map(i=>i.category),['General',null,'From the oven',null,null])
+  assert.equal(result.items[1].category_source,null)
+  input.pages[0].dividers[0].at = 2
+  assert.throws(()=>m.parseOcrUpload(input),/border/)
 })

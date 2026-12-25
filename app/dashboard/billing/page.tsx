@@ -11,6 +11,10 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
   const { data: restaurant } = await client.from('restaurants').select('id,name,address,currency').eq('owner_id', user.id).limit(1).maybeSingle()
   if (!restaurant) redirect('/dashboard/setup')
   if(await requireService(restaurant.id,'billing'))return <ServiceUnavailable service="billing"/>
-  const { data: dishes } = await client.from('dishes').select('id,name,price').eq('restaurant_id', restaurant.id).eq('is_available', true).order('name').limit(1000)
-  return <PosDashboard restaurant={restaurant} dishes={dishes || []} initialTab={(await searchParams).tab} />
+  const [menu, categories] = await Promise.all([
+    client.from('dishes').select('id,name,price,category_id,image_url,is_veg').eq('restaurant_id', restaurant.id).eq('is_available', true).not('price', 'is', null).order('name').limit(1000),
+    client.from('categories').select('id,name').eq('restaurant_id', restaurant.id).order('sort_order').order('name'),
+  ])
+  if (menu.error || categories.error) throw new Error('Could not load the billing catalogue.')
+  return <PosDashboard restaurant={restaurant} dishes={menu.data || []} categories={categories.data || []} initialTab={(await searchParams).tab} />
 }

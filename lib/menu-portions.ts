@@ -9,7 +9,7 @@ export function readPortionName(name: string): { name: string; portion: MenuPort
 }
 
 /** Preserve every option and its original index/ID, including ambiguous duplicates. */
-export function groupMenuPortions<T extends {name:string}>(items: T[], scope: (item:T)=>string=()=> ''): PortionGroup<T>[] {
+export function groupMenuPortions<T extends {name:string}>(items: T[], scope: (item:T)=>string|null=()=> ''): PortionGroup<T>[] {
   const groups:PortionGroup<T>[]=[],byName=new Map<string,PortionGroup<T>>()
   items.forEach((item,index)=>{
     const parsed=readPortionName(item.name),entry={item,index,portion:parsed.portion}

@@ -2,7 +2,7 @@
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict'),ts=require('typescript'),{randomUUID}=require('node:crypto')
 const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright'),postcss=require('postcss'),tailwind=require('tailwindcss')
 const {posDatabase}=require('./helpers/pos-database.cjs'),{paymentFixture}=require('./helpers/payment-fixture.cjs'),{loadTypeScript}=require('./helpers/load-typescript.cjs')
-const output=path.resolve('artifacts/table-access-qa'),modules=new Map()
+const output=path.resolve(process.env.TABLE_ACCESS_QA_OUTPUT || 'artifacts/table-access-qa'),modules=new Map()
 function bundle(file){let filename=path.resolve(file);if(!path.extname(filename))filename=['.ts','.tsx'].map(e=>filename+e).find(f=>fs.existsSync(f));const id=path.relative(process.cwd(),filename).replaceAll('\\','/');if(modules.has(id))return id;modules.set(id,'');let code=ts.transpileModule(fs.readFileSync(filename,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.React,esModuleInterop:true}}).outputText;code=code.replace(/require\("([^"]+)"\)/g,(all,name)=>name.startsWith('@/')?`require(${JSON.stringify(bundle(name.slice(2)))})`:name.startsWith('.')?`require(${JSON.stringify(bundle(path.resolve(path.dirname(filename),name)))})`:all);modules.set(id,code);return id}
 async function main(){
  fs.mkdirSync(output,{recursive:true});const h=await posDatabase(),f=await paymentFixture(h),checks=[],errors=[],contexts=[];let browser
@@ -13,7 +13,7 @@ async function main(){
   const scans=(await h.db.query('select id,scan_token from pos_tables')).rows;table.scan=scans.find(t=>t.id===table.id).scan_token;other.scan=scans.find(t=>t.id===other.id).scan_token
   const guestId=bundle('components/menu/CustomerMenuActions.tsx'),staffId=bundle('components/staff/TableAccessPanel.tsx')
   const runtime=`const modules={${[...modules].map(([id,code])=>`${JSON.stringify(id)}:function(module,exports,require){${code}\n}`).join(',')}};const cache={};function require(id){if(id==='react')return React;if(id==='qrcode')return {toDataURL:window.tableQr};if(id==='next/navigation')return {useRouter:()=>({push:url=>location.assign(url)})};if(cache[id])return cache[id].exports;const m={exports:{}};cache[id]=m;modules[id](m,m.exports,require);return m.exports;}`
-  const css=(await postcss([tailwind(loadTypeScript('tailwind.config.ts').default)]).process(['globals','responsive','dashboard-shell','pos'].map(n=>fs.readFileSync(`app/${n}.css`,'utf8')).join('\n'),{from:undefined})).css+'\nbody{margin:0}:root{--font-manrope:Arial;--font-dm-serif:Georgia}'
+  const css=(await postcss([tailwind(loadTypeScript('tailwind.config.ts').default)]).process(['globals','responsive','dashboard-shell','pos','table-access'].map(n=>fs.readFileSync(`app/${n}.css`,'utf8')).join('\n'),{from:undefined})).css+'\nbody{margin:0}:root{--font-manrope:Arial;--font-dm-serif:Georgia}'
   const react=fs.readFileSync(path.join(path.dirname(require.resolve('react/package.json')),'umd/react.development.js'),'utf8'),dom=fs.readFileSync(path.join(path.dirname(require.resolve('react-dom/package.json')),'umd/react-dom.development.js'),'utf8')
   browser=await chromium.launch({headless:true,...(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{})})
   let loseOrder=true,offline=false
@@ -42,7 +42,7 @@ async function main(){
      if(p.startsWith('/order/'))render=`React.createElement('h1',null,'Order received')`
      else if(role==='owner'||role==='waiter')render=`React.createElement('main',{className:'pos-app'},React.createElement(require(${JSON.stringify(staffId)}).default,${JSON.stringify({restaurantId:h.restaurant})}))`
      else {
-      const props={restaurant:{id:h.restaurant,name:'Test restaurant',slug:'green-bistro',menu_mode:'ordering',currency:'INR',table_verification_required:true},dishes:[{id:h.dish,name:'Coffee',price:118}],tableScan:url.searchParams.get('table')}
+      const props={restaurant:{id:h.restaurant,name:'Test restaurant',slug:'green-bistro',menu_mode:'ordering',currency:'INR',table_verification_required:true},dishes:[{id:h.dish,name:'Coffee',price:118,is_available:true}],tableScan:url.searchParams.get('table')}
       render=`React.createElement(React.Fragment,null,React.createElement('h1',null,'Test restaurant menu'),React.createElement(require(${JSON.stringify(guestId)}).default,${JSON.stringify(props)}))`
      }
      return route.fulfill({contentType:'text/html',body:`<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/style.css"></head><body><div id="root"></div><script src="/react.js"></script><script src="/dom.js"></script><script src="/runtime.js"></script><script>ReactDOM.createRoot(document.getElementById('root')).render(${render})</script></body></html>`})
@@ -50,7 +50,16 @@ async function main(){
    })
    const page=await context.newPage();return {page,context}
   }
-  const {page:owner}=await pageFor('owner');await owner.goto('https://shift.test/dashboard/table-access');await owner.getByLabel('Require waiter approval for phone orders').click();await owner.getByText('Waiter verification setting saved.').waitFor();await owner.getByText('Table QR codes and approved phones',{exact:true}).click();await owner.getByAltText('Scan this table to request waiter approval').first().waitFor();checks.push('Owner enables verification and can open/download separate table QR codes')
+  const {page:owner}=await pageFor('owner')
+  await owner.goto('https://shift.test/dashboard/table-access')
+  await owner.getByLabel('Require waiter approval for phone orders').click()
+  await owner.getByText('Waiter verification setting saved.').waitFor()
+  assert.equal(await owner.getByAltText('Scan this table to request waiter approval').count(),0)
+  await owner.locator('summary').filter({hasText:'Table 5'}).click()
+  await owner.getByAltText('Scan this table to request waiter approval').waitFor()
+  assert.equal(await owner.getByAltText('Scan this table to request waiter approval').count(),1)
+  assert.equal(await owner.getByRole('link',{name:'Save QR'}).count(),1)
+  checks.push('Owner enables verification and expands just the selected table to download its QR code')
   const {page:outside}=await pageFor('guest');await outside.goto('https://shift.test/menu/green-bistro');await outside.getByText(/Scan the QR code at your table/).waitFor();assert.equal(await outside.getByRole('button',{name:'Order now',exact:true}).isDisabled(),true)
   const {page:a,context:aContext}=await pageFor('guest'),tableUrl=`https://shift.test/menu/green-bistro?table=${table.scan}`;await a.goto(tableUrl);await a.locator('.table-verification-code').waitFor();const codeA=(await a.locator('.table-verification-code').innerText()).trim();assert.match(codeA,/^[0-9]{4}$/);assert.equal(await a.getByRole('button',{name:'Order now',exact:true}).isDisabled(),true)
   const cookies=await aContext.cookies();assert.equal(cookies.find(c=>c.name.startsWith('wiit_table_')).httpOnly,true);assert.equal((await a.evaluate(()=>document.cookie)).includes('wiit_table_'),false)

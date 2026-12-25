@@ -20,3 +20,124 @@ html:not(.dark) .dashboard-route-shell main.pos-app button:not(.pos-primary){bac
 .waiter-call button:disabled { color:#42534a; cursor:default; }
 .waiter-call span:not(:empty) { border-radius:.4rem; padding:.3rem .5rem; background:white; }
 .waiter-call span:empty { display:none; }
+
+.pos-table > .pos-badge {
+  display:block;
+  width:fit-content;
+  margin-block-end:12px;
+}
+.pos-table > .pos-badge + h3 { margin-block-start:0; }
+
+/* Scoped cashier terminal */
+.pos-terminal { container-type:inline-size; color:var(--ink); }
+.pos-terminal, .pos-terminal :is(button, input, select, textarea, .pos-panel) { box-shadow:none; }
+#wiit-dashboard .live-route .pos-terminal .pos-panel { box-shadow:none; padding:18px; }
+.pos-terminal .register-nav { display:flex; align-items:center; flex-wrap:wrap; gap:8px 22px; border-bottom:1px solid var(--pos-border); }
+.pos-terminal .register-nav h1, #wiit-dashboard .register-nav h1 { font-size:22px; font-weight:650; letter-spacing:normal!important; white-space:nowrap; }
+.pos-terminal .register-nav>a { margin-left:auto; }
+.pos-terminal .register-nav nav.pos-tabs, #wiit-dashboard .pos-terminal .register-nav nav.pos-tabs { background:transparent; margin:0; padding:0; gap:0; border-radius:0; }
+.pos-terminal .register-nav nav.pos-tabs button, #wiit-dashboard .pos-terminal .register-nav nav.pos-tabs button { background:transparent!important; color:var(--muted, inherit)!important; border:0; border-bottom:2px solid transparent; border-radius:0; padding:9px 11px; min-height:44px; box-shadow:none; font-size:13px; }
+.pos-terminal .register-nav nav.pos-tabs button[aria-current=page], #wiit-dashboard .pos-terminal .register-nav nav.pos-tabs button[aria-current=page] { color:var(--blue-ink,var(--pos-accent))!important; border-bottom-color:var(--pos-accent); }
+#wiit-dashboard .pos-terminal .pos-primary { color:var(--button-text); background:var(--button); border-color:var(--button); }
+.pos-terminal > .pos-no-print:not(header):not(:empty), .pos-terminal > .pos-grid { margin-top:10px; }
+.pos-terminal > div[aria-live]:empty { display:none; }
+.pos-terminal .pos-panel h2, .pos-terminal h2 { font-size:16px; font-weight:650; line-height:1.3; }
+.pos-terminal :is(button,summary,select) { touch-action:manipulation; }
+.pos-terminal .register { display:flex; flex-direction:column; height:clamp(480px,70dvh,900px); min-width:0; }
+.pos-terminal .register-orders { display:flex; gap:8px; align-items:center; padding:10px 0; flex:none; }
+.pos-terminal .register-orders label { display:flex; align-items:center; flex-direction:row; margin:0; gap:10px; }
+.pos-terminal .register-orders select { width:auto; max-width:16em; }
+.pos-terminal .register-orders button:last-child { margin-left:auto; }
+.pos-terminal :is(.register,.register-nav) button { font-size:13px; line-height:1.25; min-height:40px; padding:7px 11px; }
+.pos-terminal .register-work { display:grid; grid-template-columns:148px minmax(0,1fr) clamp(340px,28%,380px); flex:1; min-height:0; background:var(--pos-card); border:1px solid var(--pos-border); border-radius:10px; overflow:hidden; }
+#wiit-dashboard .pos-terminal .register :is(.register-dish,.register-orders button,.register-actions button,.register-catalog header button,.register-dialog-head button):not(.pos-primary) { border:1px solid var(--pos-border); }
+.register-categories, .register-results, .register-cart-body, .register-dialog-body { overflow:auto; overscroll-behavior:contain; scrollbar-width:thin; }
+.register-categories { padding:14px 8px; border-right:1px solid var(--pos-border); }
+.register-categories h2 { padding:2px 7px 12px; }
+.pos-terminal .register-categories button, #wiit-dashboard .pos-terminal .register-categories button { width:100%; display:flex; justify-content:space-between; align-items:center; gap:6px; text-align:left; border:0; background:transparent; padding:9px 7px; overflow-wrap:anywhere; }
+.register-categories span { font-size:12px; color:var(--muted,inherit); font-variant-numeric:tabular-nums; }
+#wiit-dashboard .pos-terminal .register [aria-pressed=true], .pos-terminal .register [aria-pressed=true] { background:var(--blue-fill,var(--pos-card)); color:var(--blue-ink,var(--pos-accent)); }
+.register-catalog { min-width:0; min-height:0; display:flex; flex-direction:column; }
+.register-catalog header { display:flex; align-items:center; gap:6px; flex-wrap:wrap; padding:12px; border-bottom:1px solid var(--pos-border); }
+.register-search { position:relative; flex:1; min-width:70px; }
+.pos-terminal .register-search input { padding-right:36px; }
+.register-search kbd { position:absolute; right:10px; top:50%; transform:translateY(-50%); pointer-events:none; color:var(--muted,inherit); font:inherit; font-size:11px; }
+.register-results { padding:12px; container-type:inline-size; flex:1; }
+.register-dishes { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; align-content:start; }
+@container (min-width:420px) { .register-dishes { grid-template-columns:repeat(3,minmax(0,1fr)); } }
+@container (min-width:630px) { .register-dishes { grid-template-columns:repeat(4,minmax(0,1fr)); } }
+.pos-terminal .register-dishes .register-dish { display:flex; flex-wrap:wrap; align-content:flex-start; align-items:center; position:relative; text-align:left; padding:10px; border:1px solid var(--pos-border); min-height:78px; gap:8px; }
+.register-dish img { width:100%; height:76px; object-fit:cover; border-radius:4px; }
+.register-dish-info { display:grid; gap:6px; width:100%; }
+.register-dish-info strong, .register-line b { overflow-wrap:anywhere; font-weight:600; }
+.register-dish-info small { display:flex; gap:5px; align-items:center; font-variant-numeric:tabular-nums; padding-right:24px; }
+.register-diet { display:inline-flex; align-items:center; flex:none; }
+.register-diet[data-veg=true] { color:var(--success,inherit); }
+.register-diet[data-veg=false] { color:var(--danger,inherit); }
+.register-add { margin-left:auto; position:absolute; bottom:7px; right:7px; padding:2px 5px; border:1px solid var(--pos-border); border-radius:4px; color:var(--blue-ink,var(--pos-accent)); font-size:13px; font-variant-numeric:tabular-nums; }
+.pos-terminal .register-dishes button:is(:hover,[data-selected=true]), #wiit-dashboard .pos-terminal .register-dishes button:is(:hover,[data-selected=true]) { border-color:var(--pos-accent); }
+.register-dishes.is-list { grid-template-columns:1fr; }
+.pos-terminal .is-list .register-dish { min-height:48px; flex-wrap:nowrap; }
+.is-list .register-dish-info { flex:1; display:flex; justify-content:space-between; align-items:center; }
+.is-list .register-add { position:static; }
+.is-list img { width:42px; height:42px; }
+.register-cart { min-height:0; min-width:0; display:flex; flex-direction:column; border-left:1px solid var(--pos-border); }
+.register-cart-head, .register-cart-body, .register-totals { padding:12px 14px; }
+.register-types { display:flex; gap:8px; }
+.pos-terminal .register-types label { flex:1; margin:6px 0 0; gap:2px; }
+.register-cart-head { border-bottom:1px solid var(--pos-border); }
+.register-cart-body { flex:1; }
+.register-line { display:grid; gap:5px; border-bottom:1px solid var(--pos-border); padding:8px 0; font-size:13px; }
+.register-line>div, .register-totals dl div, .register-checkout-total { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+.register-line strong,.register-totals dd { white-space:nowrap; font-variant-numeric:tabular-nums; }
+.register-step { display:inline-flex; align-items:center; border:1px solid var(--pos-border); border-radius:7px; }
+.pos-terminal .register-step button, #wiit-dashboard .pos-terminal .register-step button { border:0; background:transparent; min-width:36px; }
+.register-step output { min-width:20px; text-align:center; }
+.pos-terminal .register-link, #wiit-dashboard .pos-terminal .register-link { color:var(--blue-ink,var(--pos-accent)); border:0; background:transparent; }
+.register-empty { font-size:13px; }
+.pos-terminal .register-cart details { margin:6px 0; }
+.pos-terminal .register-cart summary { min-height:40px; padding:10px 0; }
+.register-totals { flex:none; border-top:1px solid var(--pos-border); }
+.register-totals dl { margin:0 0 8px; }
+.register-totals dl div { padding:2px 0; font-size:13px; }
+.register-totals .register-payable { font-size:18px; font-weight:700; margin-top:5px; }
+.register-totals p { font-size:12px; }
+.register-actions { display:flex; gap:6px; }
+.register-actions .pos-primary { flex:1; }
+.pos-terminal .register-dialog, #wiit-dashboard .pos-terminal .register-dialog { position:fixed; inset:0; margin:auto; box-shadow:none; width:min(420px,calc(100% - 24px)); max-height:85dvh; overflow:auto; padding:16px; border:1px solid var(--pos-border); border-radius:12px; background:var(--pos-card); color:inherit; }
+.register-dialog::backdrop { background:color-mix(in srgb,var(--ink,currentColor) 35%,transparent); }
+.register-dialog-head { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+.pos-terminal .register-dialog>button { width:100%; margin-top:8px; }
+.register-dialog-body { max-height:52dvh; }
+.register-dialog p { margin-block:12px!important; font-size:13px; }
+.register-checkout-total strong { font-size:22px; }
+.pos-terminal .register-cart-toggle { display:flex; justify-content:space-between; margin-top:6px; }
+@container (max-width:819px) {
+  .pos-terminal .register-work { grid-template-columns:minmax(0,1fr); }
+  .register-catalog header>select { flex-basis:100%; }
+  .pos-terminal .register-dialog:has(.register-cart), #wiit-dashboard .pos-terminal .register-dialog:has(.register-cart) { inset:auto 0 0 auto; margin:0; width:min(420px,100%); height:92dvh; max-height:100dvh; padding:12px; border-radius:12px 12px 0 0; }
+  .register-dialog .register-cart { height:calc(100% - 44px); border:0; }
+  .pos-terminal .register-nav { gap:4px 12px; }
+  .pos-terminal .register-nav nav { order:3; flex-basis:100%; width:100%; }
+  .pos-terminal .register :is(button,select,input:not([type=checkbox])) { min-height:44px; }
+}
+@container (max-width:510px) {
+  .pos-terminal .register-orders { flex-wrap:wrap; gap:4px; }
+  .pos-terminal .register-orders label { flex:1; font-size:0; gap:0; }
+  .pos-terminal .register-orders select { width:100%; max-width:30vw; }
+  .pos-terminal .register-orders button { font-size:12px; padding-inline:7px; }
+}
+@media screen {
+  #wiit-dashboard .workspace:has(.pos-terminal) { display:flex; height:100dvh; flex-direction:column; }
+  #wiit-dashboard .workspace:has(.pos-terminal) .topbar { flex:none; width:100%; }
+  #wiit-dashboard #main:has(.pos-terminal) { flex:1; width:100%; margin:0 auto; min-height:0; overflow:auto; padding:6px clamp(8px,1.4vw,24px) 10px; }
+  #wiit-dashboard #main:has(.register) { display:flex; flex-direction:column; }
+  #wiit-dashboard .live-route:has(.register), #wiit-dashboard .pos-terminal:has(.register) { flex:1; min-height:0; display:flex; flex-direction:column; margin:0; }
+  #wiit-dashboard .pos-terminal .register { flex:1; height:auto; min-height:0; }
+  .pos-terminal .register-nav { flex:none; }
+}
+@media print {
+  #wiit-dashboard:has(.pos-receipt) :is(.sidebar,.topbar,.skip,.drawer-shade,.toast,.register-nav) { display:none!important; }
+  #wiit-dashboard:has(.pos-receipt) .workspace, #wiit-dashboard #main:has(.pos-receipt) { margin:0!important; padding:0!important; max-width:none; }
+  .pos-terminal { container-type:normal; }
+}

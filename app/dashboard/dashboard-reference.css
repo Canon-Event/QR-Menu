@@ -81,6 +81,13 @@ html[data-theme=dark] #wiit-dashboard .sidebar{border-color:#2c394c;box-shadow:0
 #wiit-dashboard h1{font-weight:600;letter-spacing:-1.2px !important}
 #wiit-dashboard h2,#wiit-dashboard .panel-heading h2{font-size:18px;font-weight:600;letter-spacing:-.45px !important}
 #wiit-dashboard .page-header p{font-size:14px;color:var(--muted)}
+#wiit-dashboard .current-plan-link{
+  display:inline-flex;align-items:center;flex-wrap:wrap;column-gap:7px;min-height:44px;
+  padding-inline:11px;border:1px solid var(--line);border-radius:9px;background:var(--blue-fill);
+  color:var(--blue-ink);font-size:12px;line-height:1.3;text-decoration:none;
+}
+#wiit-dashboard .current-plan-link strong{font-weight:700}
+#wiit-dashboard .current-plan-link:hover{border-color:var(--blue)}
 #wiit-dashboard .panel-heading p{font-size:12px;line-height:1.6;color:var(--muted)}
 #wiit-dashboard .button{font-size:12px;font-weight:600;min-height:42px}
 #wiit-dashboard .page-header-actions .button{font-size:12px}

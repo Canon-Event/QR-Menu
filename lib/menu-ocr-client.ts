@@ -1,6 +1,6 @@
 // Imported only after the owner presses Scan. No OCR package is imported into this module.
 import { AI_MENU_MAX_BYTES } from './ai-menu'
-import { MENU_OCR_VERSION, parseOcrUpload, type OcrPage, type OcrUpload } from './menu-ocr'
+import { MENU_OCR_VERSION, parseOcrUpload, type Divider, type OcrPage, type OcrUpload } from './menu-ocr'
 
 const runtime = '/menu-ocr/paddle-0.4.2/'
 function photoSize(bytes: Uint8Array) {
@@ -18,6 +18,45 @@ function photoSize(bytes: Uint8Array) {
     }
   }
   throw new Error('Choose a valid PNG or JPEG menu photo.')
+}
+
+// Look for long, narrow, contrasting rules before transferring the bitmap to the OCR worker.
+// Only normalized line segments travel with the text boxes.
+function menuDividers(bitmap: ImageBitmap): Divider[] {
+  const scale = Math.min(1, 900 / Math.max(bitmap.width, bitmap.height))
+  const canvas = document.createElement('canvas')
+  const width = canvas.width = Math.round(bitmap.width * scale)
+  const height = canvas.height = Math.round(bitmap.height * scale)
+  const context = canvas.getContext('2d')
+  if (!context) return []
+  context.drawImage(bitmap, 0, 0, width, height)
+  const pixels = context.getImageData(0, 0, width, height).data
+  const gray = new Uint8Array(width * height)
+  for (let i = 0; i < gray.length; i++) {
+    gray[i] = (pixels[i * 4] + 2 * pixels[i * 4 + 1] + pixels[i * 4 + 2]) / 4
+  }
+  const lines: Divider[] = []
+  for (const axis of ['x', 'y'] as const) {
+    const length = axis === 'x' ? height : width
+    const across = axis === 'x' ? width : height
+    const stride = axis === 'x' ? 1 : width
+    for (let at = 3; at < across - 3; at++) {
+      let start = 0
+      for (let n = 0; n <= length; n++) {
+        const i = axis === 'x' ? n * width + at : at * width + n
+        const before = gray[i] - gray[i - 3 * stride]
+        const after = gray[i] - gray[i + 3 * stride]
+        if (n < length && Math.abs(before) > 40 && Math.abs(after) > 40 && before * after > 0) continue
+        if (n - start >= Math.max(40, length * 0.2)) {
+          const duplicate = lines.some(l => l.axis === axis && Math.abs(l.at * across - at) <= 3 && l.start * length < n && l.end * length > start)
+          if (!duplicate) lines.push({ axis, at: at / across, start: start / length, end: n / length })
+          if (lines.length >= 64) return lines
+        }
+        start = n + 1
+      }
+    }
+  }
+  return lines
 }
 
 export async function readMenuOnDevice(files: File[], { signal, onProgress }: {signal: AbortSignal; onProgress: (message: string)=>void}): Promise<OcrUpload> {
@@ -70,8 +109,9 @@ export async function readMenuOnDevice(files: File[], { signal, onProgress }: {s
       const {width,height}=bitmap,scale=Math.min(1,2400/Math.max(width,height),Math.sqrt(4_000_000/(width*height)))
       if(scale<1){const original=bitmap;try{bitmap=await createImageBitmap(original,{resizeWidth:Math.max(1,Math.round(width*scale)),resizeHeight:Math.max(1,Math.round(height*scale)),resizeQuality:'high'})}finally{original.close()}}
       if(signal.aborted){bitmap.close();signal.throwIfAborted()}
+      const dividers = menuDividers(bitmap)
       const [result]=await request('predict',{sources:[{kind:'imageBitmap',imageBitmap:bitmap}],params:{}},[bitmap])
-      pages.push({width:result.image.width,height:result.image.height,items:result.items})
+      pages.push({width:result.image.width,height:result.image.height,items:result.items,dividers})
     }
     signal.throwIfAborted()
     return parseOcrUpload({version:MENU_OCR_VERSION,imageHashes,pages})

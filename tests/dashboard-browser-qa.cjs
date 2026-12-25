@@ -26,7 +26,7 @@ async function main(){
   './service-unavailable.css':{},
   '@/lib/supabase-server':{createSupabaseServerClient:async()=>({auth:{getUser:async()=>({data:{user:{id:'fixture-owner',email:'owner@example.test',user_metadata:{full_name:'Restaurant owner'}}}})},from:query})},
   '@/lib/service-access':{getServiceAccess:async()=>({enabled:true,features:{digital_menu:true,orders:true,analytics:true,inventory:true,models_3d:false}})},
-  '@/lib/reporting':{financialSummary:async()=>({summary:null})},'@/lib/qr':{generateQRDataURL:async()=>assets.qr},
+  '@/lib/reporting':{financialSummary:async()=>({summary:null})},'@/lib/qr':{generateQRDataURL:async()=>assets.qr,menuURL:slug=>'https://dashboard.test/menu/'+slug},
  },{NEXT_PUBLIC_BASE_URL:'https://dashboard.test'}).default;
  const home=renderToStaticMarkup(await Page()),shell=bundle('components/dashboard/DashboardRouteShell.tsx');
  const menu=bundle('components/dashboard/MenuManager.tsx'),ingredients=bundle('components/dashboard/IngredientsManager.tsx'),orders=bundle('components/dashboard/OrdersBoard.tsx'),billing=bundle('components/billing/PosDashboard.tsx'),gallery=bundle('components/dashboard/MenuTemplateGallery.tsx');

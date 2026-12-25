@@ -5,7 +5,6 @@ const { loadServer } = require('./helpers/load-server.cjs')
 const signs = loadServer('lib/signs.ts', {}, { NEXT_PUBLIC_BASE_URL: 'https://menu.test' })
 
 test('sign URLs, source normalization and CSV escaping', () => {
-  assert.equal(signs.signBaseUrl(), 'https://menu.test')
   assert.equal(signs.visitSource(undefined), 'direct')
   for (const s of ['qr','nfc','direct']) assert.equal(signs.visitSource(s),s)
   assert.equal(signs.visitSource('evil'), 'unknown')
@@ -14,6 +13,29 @@ test('sign URLs, source normalization and CSV escaping', () => {
   const csv=signs.signsCsv([{label:'=formula,"quoted"',table_id:null,public_code:'abcdefghij'}],'https://menu.test')
   assert.ok(csv.includes('"\'=formula,""quoted"""'))
   assert.ok(csv.includes('/s/abcdefghij?src=nfc'));assert.ok(csv.includes('/s/abcdefghij?src=qr'))
+})
+
+test('published menu and NFC URLs share the production origin on Vercel', async () => {
+  const hostedEnv = { VERCEL: '1', VERCEL_ENV: 'production', VERCEL_PROJECT_PRODUCTION_URL: 'live-menu.vercel.app', NEXT_PUBLIC_BASE_URL: 'http://localhost:3000' }
+  const originFrom = env => loadServer('lib/public-origin.ts', {}, env).publicOrigin()
+  assert.equal(originFrom(hostedEnv), 'https://live-menu.vercel.app')
+  assert.equal(originFrom({ ...hostedEnv, VERCEL_ENV: 'preview', VERCEL_URL: 'preview-menu.vercel.app' }), 'https://live-menu.vercel.app')
+  assert.equal(originFrom({ ...hostedEnv, NEXT_PUBLIC_BASE_URL: 'https://menu.example.com/' }), 'https://menu.example.com')
+  assert.equal(originFrom({ NEXT_PUBLIC_BASE_URL: 'http://localhost:3000', NODE_ENV: 'production' }), 'http://localhost:3000')
+  assert.throws(() => originFrom({ VERCEL: '1', NEXT_PUBLIC_BASE_URL: 'https://127.0.0.1:3000' }), /public website origin/)
+
+  let qrContent
+  const qr = loadServer('lib/qr.ts', { qrcode: { toDataURL: async url => { qrContent = url } } }, hostedEnv)
+  assert.equal(qr.menuURL('garden-bistro'), 'https://live-menu.vercel.app/menu/garden-bistro')
+  await qr.generateQRDataURL('garden-bistro')
+  assert.equal(qrContent, qr.menuURL('garden-bistro'))
+
+  const routes = loadServer('app/s/[code]/route.ts', {
+    '@/lib/supabase': { supabaseAdmin: () => ({ rpc: async () => ({ data: { slug: 'garden-bistro', table: null } }) }) },
+  }, hostedEnv)
+  const result = await routes.GET(new Request('https://alternate.example/s/abcdefghij?src=nfc'), { params: Promise.resolve({ code: 'abcdefghij' }) })
+  assert.equal(result.status, 302)
+  assert.equal(result.headers.get('location'), 'https://live-menu.vercel.app/menu/garden-bistro?src=nfc')
 })
 
 test('permanent signs: database isolation, lifecycle, retries, current slug/token and HTTP resolution', async t => {

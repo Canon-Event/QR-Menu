@@ -145,19 +145,24 @@ begin
   select coalesce(max(sort_order),-1)+1 into dish_order from public.dishes where restaurant_id=r.id;
   for item in select value from jsonb_array_elements(p_draft->'items') loop
     if jsonb_typeof(item) is distinct from 'object' or jsonb_typeof(item->'name') is distinct from 'string'
-      or length(btrim(item->>'name')) not between 1 and 120 or jsonb_typeof(item->'category') is distinct from 'string'
-      or length(btrim(item->>'category')) not between 1 and 80 or jsonb_typeof(item->'description') is distinct from 'string'
+      or length(btrim(item->>'name')) not between 1 and 120
+      or not (item ? 'category') or jsonb_typeof(item->'category') not in ('string','null')
+      or (jsonb_typeof(item->'category')='string' and length(btrim(item->>'category')) not between 1 and 80)
+      or jsonb_typeof(item->'description') is distinct from 'string'
       or length(item->>'description')>500 or jsonb_typeof(item->'isVeg') is distinct from 'boolean'
       or jsonb_typeof(item->'price') is distinct from 'number' then
       raise exception 'Every dish needs a valid name, category, description, price and dietary label.' using errcode='22023';
     end if;
     if (item->>'price')::numeric not between 0 and 1000000 or (item->>'price')::numeric<>round((item->>'price')::numeric,2) then raise exception 'Invalid dish price.' using errcode='22023'; end if;
-    select id into cat from public.categories where restaurant_id=r.id and lower(btrim(name))=lower(btrim(item->>'category')) order by sort_order,id limit 1;
-    if cat is null then
-      insert into public.categories(restaurant_id,name,sort_order) values(r.id,btrim(item->>'category'),category_order) returning id into cat;
-      category_order:=category_order+1; created_categories:=created_categories+1;
+    cat:=null;
+    if item->>'category' is not null then
+      select id into cat from public.categories where restaurant_id=r.id and lower(btrim(name))=lower(btrim(item->>'category')) order by sort_order,id limit 1;
+      if cat is null then
+        insert into public.categories(restaurant_id,name,sort_order) values(r.id,btrim(item->>'category'),category_order) returning id into cat;
+        category_order:=category_order+1; created_categories:=created_categories+1;
+      end if;
     end if;
-    if exists(select 1 from public.dishes where restaurant_id=r.id and category_id=cat and lower(btrim(name))=lower(btrim(item->>'name'))) then
+    if exists(select 1 from public.dishes where restaurant_id=r.id and category_id is not distinct from cat and lower(btrim(name))=lower(btrim(item->>'name'))) then
       raise exception 'A dish with this name already exists in that category. Edit or remove it from the draft.' using errcode='23505';
     end if;
     insert into public.dishes(restaurant_id,category_id,name,description,price,is_veg,is_available,sort_order)

@@ -101,9 +101,9 @@ export default function DashboardRouteShell({ children, identity = fallback }: {
     <div className="workspace">
       <div className="reference-slot" suppressHydrationWarning dangerouslySetInnerHTML={{ __html: topbar }} />
       <main id="main" tabIndex={-1}>
-        {pathname !== '/dashboard' && <div className="reference-slot" suppressHydrationWarning dangerouslySetInnerHTML={{ __html: headingMarkup(identity, view) }} />}
+        {pathname !== '/dashboard' && pathname !== '/dashboard/table-access' && pathname !== '/dashboard/billing' && <div className="reference-slot" suppressHydrationWarning dangerouslySetInnerHTML={{ __html: headingMarkup(identity, view) }} />}
         <div className={pathname === '/dashboard' ? 'reference-slot' : 'live-route'}>{children}</div>
-        <div className="reference-slot" suppressHydrationWarning dangerouslySetInnerHTML={{ __html: referenceMarkup.footer.replace('Sample restaurant data · Changes reset on reload', 'Your restaurant workspace · WIIT') }} />
+        {pathname !== '/dashboard/billing' && <div className="reference-slot" suppressHydrationWarning dangerouslySetInnerHTML={{ __html: referenceMarkup.footer.replace('Sample restaurant data · Changes reset on reload', 'Your restaurant workspace · WIIT') }} />}
       </main>
     </div>
     <WorkspaceDialog state={dialog} identity={identity} onClose={() => { setDialog(null); opener.current?.focus() }} onSaved={message => { setDialog(null); notify(message); router.refresh(); opener.current?.focus(); window.dispatchEvent(new Event('wiit:menu-updated')) }} />

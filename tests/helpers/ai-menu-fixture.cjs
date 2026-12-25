@@ -30,4 +30,8 @@ async function aiDatabase() {
   await as(owner)
   return {db,as,call,ready,owner,otherOwner,restaurant,otherRestaurant}
 }
-module.exports={aiDatabase,draft,style,png}
+function reading(value = draft()) {
+  return { ...value, headings: [{ page: 1, name: 'Drinks' }],
+    items: value.items.map(item => ({ page: 1, category_source: 'printed', ...item })) }
+}
+module.exports={aiDatabase,draft,style,png,reading}
