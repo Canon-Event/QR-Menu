@@ -8,6 +8,7 @@ import { bloomPages, groupMenu, type MenuGroup } from '@/lib/menu-layout'
 import { menuPriceFormatter } from '@/lib/currency'
 import { defaults, resolveMenuDesign, type Design } from '@/lib/menu-design'
 import { googleFontStylesheetUrl, menuDesignVariables } from '@/lib/menu-fonts'
+import DishModelButton from '@/components/dish/DishModelButton'
 
 const art: Record<string, { cover: string; back: string }> = {
   A: { cover: '/templates/heritage/heritage-cover-v1.webp', back: '/templates/heritage/paper.webp' },
@@ -54,6 +55,7 @@ export function MenuDish({ dish, price, inlineDiet = false }: { dish: Dish; pric
     <div className="md-dish-heading"><h3>{dish.name}</h3>{inlineDiet && diet}<span className="md-price">{price}</span></div>
     {dish.description && <p className="md-description">{dish.description}</p>}
     {!inlineDiet && diet}
+    {dish.model_url && <DishModelButton name={dish.name} modelUrl={dish.model_url} />}
   </li>
 }
 

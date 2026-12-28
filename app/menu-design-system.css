@@ -107,6 +107,68 @@
 .md-diet { display: inline-flex; align-items: center; gap: 5px; margin-top: 3px; font-size: 11px; color: var(--md-muted); }
 .md-diet i { width: 10px; height: 10px; border: 1px solid currentColor; color: #246432; padding: 2px; background: currentColor; background-clip: content-box; }
 .md-diet.is-nonveg i { color: #943426; }
+.dish-model-button {
+  display: inline-grid;
+  min-height: 36px;
+  margin-inline-start: 9px;
+  place-items: center;
+  padding-inline: 10px;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--md-ink);
+  font: 700 12px/1 var(--font-manrope, Arial), sans-serif;
+}
+.dish-model-button:hover { background: color-mix(in srgb, var(--md-ink) 8%, transparent); }
+.dish-model-button:focus-visible, .dish-model-card button:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
+.dish-model-dialog {
+  box-sizing: border-box;
+  width: min(92vw, 460px);
+  max-height: calc(100dvh - 24px);
+  margin: auto;
+  padding: 0;
+  border: 1px solid #e8e2d8;
+  border-radius: 16px;
+  overflow: auto;
+  color: #25211d;
+  background: #fffdf9;
+  box-shadow: 0 12px 44px #18130f3d;
+}
+.dish-model-dialog::backdrop { background: #19151085; }
+.dish-model-card > header {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  align-items: center;
+  padding: 10px 14px;
+  font: 700 15px/1.25 var(--font-manrope, Arial), sans-serif;
+}
+.dish-model-card > header button {
+  min-height: 44px;
+  flex: none;
+  padding-inline: 9px;
+  font-size: 13px;
+}
+.dish-model-stage {
+  position: relative;
+  height: clamp(220px, 52dvh, 340px);
+  background: radial-gradient(ellipse at 50% 30%, #fffdf7, #e2dcd1);
+}
+.dish-model-canvas, .dish-model-viewport { position: absolute; inset: 0; }
+.dish-model-message {
+  position: relative;
+  pointer-events: none;
+  display: grid;
+  height: 100%;
+  place-items: center;
+  padding: 12px;
+  text-align: center;
+  font: 14px/1.35 var(--font-manrope, Arial), sans-serif;
+}
+@media print { .dish-model-button, .dish-model-dialog { display: none; } }
 .menu-document-a .md-category h2 { font-variant: small-caps; }
 .menu-document-a .md-dish-heading h3 { font-family: "Menu Garamond",Georgia,serif; font-size: min(var(--menu-dish-name-size),5cqw); }
 .menu-document-c .md-category > header { justify-content: center; text-align: center; }
